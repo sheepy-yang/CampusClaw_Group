@@ -8,7 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sheepy-yang/CampusClaw_Group/api/internal/agent"
 	"github.com/sheepy-yang/CampusClaw_Group/api/internal/auth"
+	"github.com/sheepy-yang/CampusClaw_Group/api/internal/gateway"
 	"github.com/sheepy-yang/CampusClaw_Group/api/internal/security"
 	"github.com/sheepy-yang/CampusClaw_Group/api/internal/store"
 )
@@ -45,10 +47,12 @@ type fakeTutorModel struct {
 	calls      int
 	failOnCall int
 	prompt     string
+	lastInput  TutorModelInput
 }
 
-func (f *fakeTutorModel) NextTutorQuestion(context.Context, TutorModelInput) (string, error) {
+func (f *fakeTutorModel) NextTutorQuestion(_ context.Context, input TutorModelInput) (string, error) {
 	f.calls++
+	f.lastInput = input
 	if f.failOnCall == f.calls {
 		return "", errors.New("model offline")
 	}
@@ -204,6 +208,24 @@ func TestReviewPathSkipsWithoutEvidenceAndValidatesModel(t *testing.T) {
 	}
 }
 
+func TestReviewPathSkipsWhenOnlyNonMasteryEventsExist(t *testing.T) {
+	memory := newTutoringTestMemory()
+	memory.Events = []store.LearningEvent{
+		{ID: "completed", StudentID: "stu-1", ClassID: "class-1", KP: "高斯消元", Outcome: store.LearningOutcomeCompleted, At: testNow},
+		{ID: "unknown", StudentID: "stu-1", ClassID: "class-1", KP: "矩阵秩", Outcome: "", At: testNow},
+	}
+	model := &fakeReviewModel{drafts: validReviewDrafts("高斯消元")}
+	service := testService(memory, model, nil, nil)
+
+	result, err := service.GenerateReviewPath(context.Background(), studentOne)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Skipped || model.calls != 0 {
+		t.Fatalf("non-mastery events should not trigger generation: result=%#v calls=%d", result, model.calls)
+	}
+}
+
 func TestReviewStepCompletionIsIdempotentAndPrivate(t *testing.T) {
 	memory := newTutoringTestMemory()
 	memory.Events = []store.LearningEvent{{
@@ -252,6 +274,9 @@ func TestSocraticTutorUsesBackendReleaseRulesAndPreservesStateOnFailure(t *testi
 	firstHit, err := service.ContinueTutor(context.Background(), studentOne, session.ID, "右端常数项要同步交换")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(model.lastInput.History) != 1 || model.lastInput.History[0].Reply != "右端不用同步交换" {
+		t.Fatalf("tutor model did not receive previous turn context: %#v", model.lastInput.History)
 	}
 	if firstHit.Released || firstHit.HitStreak != 1 {
 		t.Fatalf("first hit released answer: %#v", firstHit)
@@ -303,6 +328,30 @@ func TestSocraticTutorCanStartFromLatestRealMistake(t *testing.T) {
 	}
 }
 
+func TestSocraticTutorUsesVerifiedDemoQuestionWhenSeedMistakeHasNoAnswer(t *testing.T) {
+	t.Setenv("APP_ENV", "local")
+	memory := newTutoringTestMemory()
+	model := &fakeTutorModel{prompt: "先想一想，增广矩阵的右端常数项应该怎样处理？"}
+	service := testService(memory, nil, model, nil)
+
+	session, err := service.StartTutor(context.Background(), studentOne, "")
+	if err != nil {
+		t.Fatalf("default tutoring entry should start: %v", err)
+	}
+	if session.QuestionID != "q-wrong-1" || !session.Demo || session.LastPrompt == "" {
+		t.Fatalf("unexpected demo tutoring session: %#v", session)
+	}
+}
+
+func TestTutoringIDsRemainUniqueAcrossRepositoryInstances(t *testing.T) {
+	memory := newTutoringTestMemory()
+	first := NewRepository(memory).newID("review")
+	second := NewRepository(memory).newID("review")
+	if first == "" || second == "" || first == second {
+		t.Fatalf("repository IDs must be unique: first=%q second=%q", first, second)
+	}
+}
+
 func TestSocraticTutorRejectsUnsafeInputAndModelAnswerLeak(t *testing.T) {
 	service := testService(newTutoringTestMemory(), nil, &fakeTutorModel{prompt: "完整解析：答案如下"}, nil)
 	if _, err := service.StartTutor(context.Background(), studentOne, "q-wrong-1"); errorCode(err) != "MODEL_OUTPUT_INVALID" {
@@ -320,6 +369,48 @@ func TestSocraticTutorRejectsUnsafeInputAndModelAnswerLeak(t *testing.T) {
 	}
 	if model.calls != 1 {
 		t.Fatalf("unsafe reply called model, calls=%d", model.calls)
+	}
+}
+
+func TestSocraticTutorReleasesOnExplicitRequestAndRoundLimit(t *testing.T) {
+	model := &fakeTutorModel{prompt: "再检查一下等价变换的条件。"}
+	service := testService(newTutoringTestMemory(), nil, model, nil)
+	explicitSession, err := service.StartTutor(context.Background(), studentOne, "q-wrong-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	explicit, err := service.ContinueTutor(context.Background(), studentOne, explicitSession.ID, "请直接给我完整答案")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !explicit.Released || explicit.ReleaseReason != "student_requested" || explicit.FullSolution == "" {
+		t.Fatalf("explicit answer request was not released: %#v", explicit)
+	}
+
+	limitSession, err := service.StartTutor(context.Background(), studentOne, "q-wrong-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for round := 1; round <= limitSession.MaxRounds; round++ {
+		limitSession, err = service.ContinueTutor(context.Background(), studentOne, limitSession.ID, "我还不确定")
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !limitSession.Released || limitSession.ReleaseReason != "max_rounds" || limitSession.Round != limitSession.MaxRounds {
+		t.Fatalf("round limit did not release the solution: %#v", limitSession)
+	}
+}
+
+func TestMistakeDerivedTutorAcceptsConciseConceptParaphrase(t *testing.T) {
+	question := TutorQuestion{
+		KeyConceptGroups: [][]string{{"交换增广矩阵的两行时，系数和右端常数项必须一起交换，才能保持方程组等价。"}},
+	}
+	if !evaluateConceptHit("右端常数项要一起交换", question) {
+		t.Fatal("a concise answer preserving the key concept should count as a hit")
+	}
+	if evaluateConceptHit("我觉得矩阵的秩是三", question) {
+		t.Fatal("an unrelated answer must not count as a concept hit")
 	}
 }
 
@@ -348,6 +439,10 @@ func TestAdaptivePracticeGradesServerSideAndDeduplicatesSubmissions(t *testing.T
 	}
 	if len(memory.EventsFor("stu-1", "class-1")) != eventCount {
 		t.Fatal("duplicate submission appended another event")
+	}
+	stored, ok := service.repository.practice(session.ID)
+	if !ok || !stored.Submissions["submission-1"].EventRecorded {
+		t.Fatalf("learning event was not recorded on the persisted submission: %#v", stored.Submissions["submission-1"])
 	}
 	if _, err := service.SubmitPractice(context.Background(), studentOne, session.ID, "submission-1", "错误答案"); errorCode(err) != "CONFLICT" {
 		t.Fatalf("conflicting submission error = %v", err)
@@ -380,6 +475,99 @@ func TestAdaptivePracticeImportsPublishedAssignmentQuestion(t *testing.T) {
 	}
 }
 
+func TestAdaptivePracticeStartsAtMediumAndImportsPrerequisite(t *testing.T) {
+	memory := newTutoringTestMemory()
+	memory.SaveAssignment(store.Assignment{
+		ID: "assignment-target", ClassID: studentOne.ClassID, Title: "目标知识点作业", Status: "published",
+		Items: []store.Question{
+			{ID: "target-medium", Stem: "目标知识点中等题目", KnowledgePoint: "目标知识点", Prerequisite: "前置知识点", Difficulty: "medium", Answer: "目标答案", Status: "confirmed", Adopted: true},
+			{ID: "target-easy", Stem: "目标知识点基础题目", KnowledgePoint: "目标知识点", Prerequisite: "前置知识点", Difficulty: "easy", Answer: "基础答案", Status: "confirmed", Adopted: true},
+		},
+	})
+	memory.SaveAssignment(store.Assignment{
+		ID: "assignment-prerequisite", ClassID: studentOne.ClassID, Title: "前置知识点作业", Status: "published",
+		Items: []store.Question{{
+			ID: "prerequisite-easy", Stem: "前置知识点题目", KnowledgePoint: "前置知识点",
+			Difficulty: "easy", Answer: "前置答案", Status: "confirmed", Adopted: true,
+		}},
+	})
+	service := testService(memory, nil, nil, nil)
+	session, err := service.StartPractice(context.Background(), studentOne, "目标知识点")
+	if err != nil {
+		t.Fatalf("published medium question should start: %v", err)
+	}
+	if session.Difficulty != "medium" || session.Question == nil || session.Question.ID != "assignment-target:target-medium" {
+		t.Fatalf("initial question must be medium difficulty: %#v", session)
+	}
+	result, err := service.SubmitPractice(context.Background(), studentOne, session.ID, "target-wrong", "完全不相关的回答")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Transition != "prerequisite" || result.Question == nil || result.Question.KnowledgePoint != "前置知识点" {
+		t.Fatalf("published prerequisite was not selected: %#v", result)
+	}
+}
+
+func TestAdaptivePracticeImportsPublishedMediumWhenSeedHasOnlyEasy(t *testing.T) {
+	memory := newTutoringTestMemory()
+	repository := NewRepository(memory)
+	if err := repository.AddPracticeQuestion(PracticeQuestion{
+		PublicQuestion: PublicQuestion{ID: "seed-easy-only", KnowledgePoint: "局部题库", Difficulty: "easy", Stem: "基础题", Verified: true},
+		Answer:         "基础答案",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	memory.SaveAssignment(store.Assignment{
+		ID: "assignment-medium", ClassID: studentOne.ClassID, Title: "中等题", Status: "published",
+		Items: []store.Question{{ID: "published-medium", Stem: "中等题", KnowledgePoint: "局部题库", Difficulty: "medium", Answer: "正确答案", Status: "confirmed", Adopted: true}},
+	})
+	service := NewService(ServiceDependencies{Repository: repository})
+	session, err := service.StartPractice(context.Background(), studentOne, "局部题库")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if session.Question == nil || session.Question.ID != "assignment-medium:published-medium" || session.Difficulty != "medium" {
+		t.Fatalf("published medium question was hidden by an easy seed: %#v", session)
+	}
+}
+
+func TestAdaptivePracticeRequiresMediumInitialQuestion(t *testing.T) {
+	memory := newTutoringTestMemory()
+	memory.SaveAssignment(store.Assignment{
+		ID: "assignment-easy-only", ClassID: studentOne.ClassID, Title: "只有基础题", Status: "published",
+		Items: []store.Question{{ID: "easy-only", Stem: "基础题", KnowledgePoint: "只有基础题", Difficulty: "easy", Answer: "答案", Adopted: true}},
+	})
+	service := testService(memory, nil, nil, nil)
+	if _, err := service.StartPractice(context.Background(), studentOne, "只有基础题"); errorCode(err) != "PRACTICE_QUESTION_UNAVAILABLE" {
+		t.Fatalf("easy-only bank should not silently start at another level: %v", err)
+	}
+}
+
+func TestAdaptivePracticeReportsAvailableDifficultyWhenEasyFallbackMissing(t *testing.T) {
+	memory := newTutoringTestMemory()
+	memory.SaveAssignment(store.Assignment{
+		ID: "assignment-medium-only", ClassID: studentOne.ClassID, Title: "仅中等题", Status: "published",
+		Items: []store.Question{{ID: "medium-only", Stem: "中等题", KnowledgePoint: "仅中等题", Difficulty: "medium", Answer: "正确答案", Adopted: true}},
+	})
+	service := testService(memory, nil, nil, nil)
+	session, err := service.StartPractice(context.Background(), studentOne, "仅中等题")
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := service.SubmitPractice(context.Background(), studentOne, session.ID, "concept-error", "完全不相关的回答")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Transition != "fallback_available_difficulty" || result.Question == nil || result.Question.Difficulty != "medium" {
+		t.Fatalf("fallback did not report actual available difficulty: %#v", result)
+	}
+	stored, ok := service.repository.practice(session.ID)
+	if !ok || len(stored.Attempts) != 1 || stored.Attempts[0].Transition != "fallback_available_difficulty" ||
+		stored.Submissions["concept-error"].Result.Transition != "fallback_available_difficulty" {
+		t.Fatalf("fallback transition was not persisted consistently: %#v", stored)
+	}
+}
+
 func TestAdaptivePracticeFallbackAndHardMastery(t *testing.T) {
 	service := testService(newTutoringTestMemory(), nil, nil, nil)
 	fallback, err := service.StartPractice(context.Background(), studentOne, "高斯消元")
@@ -404,6 +592,13 @@ func TestAdaptivePracticeFallbackAndHardMastery(t *testing.T) {
 	if calculationResult.Outcome != "calculation_error" || calculationResult.Transition != "same_level_variation" ||
 		calculationResult.Question == nil || calculationResult.Question.Difficulty != "medium" {
 		t.Fatalf("calculation transition = %#v", calculationResult)
+	}
+	conceptResult, err := service.SubmitPractice(context.Background(), studentOne, calculation.ID, "calculation-concept-1", "完全不相关的回答")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conceptResult.Transition != "fallback_easy" || conceptResult.Question == nil || conceptResult.Question.Difficulty != "easy" {
+		t.Fatalf("no-prerequisite conceptual fallback = %#v", conceptResult)
 	}
 
 	session, err := service.StartPractice(context.Background(), studentOne, "高斯消元")
@@ -463,6 +658,18 @@ func TestClassroomLifecycleUsesRealAnswersAndValidatesModelMembers(t *testing.T)
 	if analysis.AnswerCount != 5 || len(analysis.Clusters) == 0 || len(analysis.Clusters) > 4 || model.calls != 1 {
 		t.Fatalf("analysis = %#v model calls=%d", analysis, model.calls)
 	}
+	hasExample := false
+	for _, cluster := range analysis.Clusters {
+		for _, example := range cluster.Examples {
+			hasExample = true
+			if strings.Contains(example, "李同学") {
+				t.Fatalf("cluster example was not anonymized: %q", example)
+			}
+		}
+	}
+	if !hasExample {
+		t.Fatal("cluster result should include an anonymized representative answer")
+	}
 	for _, group := range model.received {
 		for _, text := range group.Texts {
 			if strings.Contains(text, "李同学") {
@@ -480,6 +687,61 @@ func TestClassroomLifecycleUsesRealAnswersAndValidatesModelMembers(t *testing.T)
 	_, _ = badService.CloseInteraction(context.Background(), teacherOne, badInteraction.ID)
 	if _, err := badService.ClusterInteraction(context.Background(), teacherOne, badInteraction.ID); errorCode(err) != "MODEL_OUTPUT_INVALID" {
 		t.Fatalf("invented member error = %v", err)
+	}
+}
+
+func TestTeacherCanRestoreClassroomInteractionStatusWithoutReadingAnswers(t *testing.T) {
+	service := testService(newTutoringTestMemory(), nil, nil, nil)
+	interaction, err := service.CreateInteraction(context.Background(), teacherOne, "请解释矩阵的秩")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.SubmitClassroomAnswer(context.Background(), studentOne, interaction.ID, "秩是主元数量"); err != nil {
+		t.Fatal(err)
+	}
+	status, err := service.InteractionForTeacher(context.Background(), teacherOne, interaction.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status.AnswerCount != 1 || len(status.Answers) != 0 {
+		t.Fatalf("restored interaction status leaked raw answers or lost count: %#v", status)
+	}
+	active, err := service.ActiveInteraction(context.Background(), studentOne)
+	if err != nil || active == nil || active.AnswerCount != 1 || len(active.Answers) != 0 {
+		t.Fatalf("student active interaction exposed raw answers or lost count: %#v err=%v", active, err)
+	}
+	if _, err := service.InteractionForTeacher(context.Background(), studentOne, interaction.ID); errorCode(err) != "FORBIDDEN" {
+		t.Fatalf("student interaction status error = %v", err)
+	}
+}
+
+func TestOfflineClassroomAnalysisIsMarkedDeterministic(t *testing.T) {
+	model := OrchestratorModel{Orchestrator: agent.NewOrchestrator(&gateway.OfflineClient{Model: "offline-demo"})}
+	service := testService(newTutoringTestMemory(), nil, nil, model)
+	interaction, err := service.CreateInteraction(context.Background(), teacherOne, "解释矩阵的秩")
+	if err != nil {
+		t.Fatal(err)
+	}
+	students := []auth.Principal{studentOne, studentTwo,
+		{UserID: "stu-3", ClassID: studentOne.ClassID, Role: auth.RoleStudent},
+		{UserID: "stu-4", ClassID: studentOne.ClassID, Role: auth.RoleStudent},
+		{UserID: "stu-5", ClassID: studentOne.ClassID, Role: auth.RoleStudent},
+	}
+	answers := []string{"秩是主元的数量", "秩与线性无关的行有关", "秩等于非零行的数量", "秩与行列式完全相同", "我不清楚秩的含义"}
+	for index, student := range students {
+		if _, err := service.SubmitClassroomAnswer(context.Background(), student, interaction.ID, answers[index]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := service.CloseInteraction(context.Background(), teacherOne, interaction.ID); err != nil {
+		t.Fatal(err)
+	}
+	analysis, err := service.ClusterInteraction(context.Background(), teacherOne, interaction.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if analysis.Mode != "deterministic" || len(analysis.Clusters) == 0 {
+		t.Fatalf("offline analysis was mislabelled or empty: %#v", analysis)
 	}
 }
 

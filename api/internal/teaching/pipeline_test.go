@@ -65,7 +65,25 @@ func TestVirtualClassroomUsesConfirmedLessonDurableTaskAndIdempotency(t *testing
 	if !ok || drill["label"] != "教学演练（非真实学生评价）" {
 		t.Fatalf("drill report = %#v", report.Payload["drillReport"])
 	}
-	if dialogue, ok := drill["dialogue"].([]map[string]any); !ok || len(dialogue) == 0 {
+	var dialogue []map[string]any
+	switch entries := drill["dialogue"].(type) {
+	case []map[string]any:
+		dialogue = entries
+	case []any:
+		for _, entry := range entries {
+			turn, ok := entry.(map[string]any)
+			if !ok {
+				t.Fatalf("dialogue turn = %#v", entry)
+			}
+			dialogue = append(dialogue, turn)
+		}
+	}
+	if len(dialogue) != 3 {
 		t.Fatalf("dialogue = %#v", drill["dialogue"])
+	}
+	for _, turn := range dialogue {
+		if turn["role"] == "" || turn["utterance"] == "" || turn["teacherResponse"] == "" || turn["basis"] == "" {
+			t.Fatalf("incomplete dialogue turn = %#v", turn)
+		}
 	}
 }

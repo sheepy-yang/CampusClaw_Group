@@ -2,14 +2,14 @@ package tutoring
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"sort"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/sheepy-yang/CampusClaw_Group/api/internal/domain"
@@ -59,7 +59,6 @@ type Repository struct {
 	interactions   map[string]ClassroomInteraction
 	tutorQuestions map[string]TutorQuestion
 	practiceBank   map[string]PracticeQuestion
-	sequence       atomic.Uint64
 }
 
 func NewRepository(memory *store.Memory) *Repository {
@@ -94,7 +93,14 @@ func tutoringDemoDataEnabled() bool {
 func (r *Repository) Memory() *store.Memory { return r.memory }
 
 func (r *Repository) newID(prefix string) string {
-	return fmt.Sprintf("%s-%d", prefix, r.sequence.Add(1))
+	// IDs are persisted in MySQL and may be created by more than one API
+	// process. A repository-local counter can restart at one and overwrite an
+	// existing record, so use a random identifier instead.
+	var value [16]byte
+	if _, err := rand.Read(value[:]); err == nil {
+		return prefix + "-" + hex.EncodeToString(value[:])
+	}
+	return store.NewID(prefix)
 }
 
 func (r *Repository) skillEnabled(classID, skill string) bool {
@@ -393,23 +399,15 @@ func (r *Repository) AddPracticeQuestion(question PracticeQuestion) error {
 	return r.addPracticeQuestion(question)
 }
 
-func (r *Repository) hasPracticeQuestions(knowledgePoint string) bool {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	for _, question := range r.practiceBank {
-		if question.KnowledgePoint == knowledgePoint {
-			return true
-		}
-	}
-	return false
-}
-
 func (r *Repository) importPublishedPracticeQuestions(classID, knowledgePoint string) {
 	for _, assignment := range r.memory.ListAssignments(classID) {
 		if assignment.Status != "published" {
 			continue
 		}
 		for _, item := range assignment.Items {
+			if !item.Adopted {
+				continue
+			}
 			itemKnowledgePoint := strings.TrimSpace(item.KnowledgePoint)
 			if itemKnowledgePoint == "" {
 				itemKnowledgePoint = assignment.Title
@@ -437,12 +435,30 @@ func (r *Repository) importPublishedPracticeQuestions(classID, knowledgePoint st
 				},
 				ClassID: classID,
 				Answer:  item.Answer, AcceptableAnswers: alternatives,
+				Prerequisite: strings.TrimSpace(item.Prerequisite),
 			})
 		}
 	}
 }
 
+func (r *Repository) importPublishedPracticePrerequisites(classID, knowledgePoint string) {
+	r.mu.RLock()
+	prerequisites := make(map[string]struct{})
+	for _, question := range r.practiceBank {
+		if (question.ClassID == "" || question.ClassID == classID) &&
+			question.KnowledgePoint == knowledgePoint && strings.TrimSpace(question.Prerequisite) != "" {
+			prerequisites[strings.TrimSpace(question.Prerequisite)] = struct{}{}
+		}
+	}
+	r.mu.RUnlock()
+	for prerequisite := range prerequisites {
+		r.importPublishedPracticeQuestions(classID, prerequisite)
+	}
+}
+
 func (r *Repository) selectPracticeQuestion(classID, knowledgePoint, difficulty string, offset int) (PracticeQuestion, bool) {
+	// The first question must be medium difficulty. Do not silently start an
+	// easy-only or hard-only session and claim it followed the project spec.
 	r.mu.RLock()
 	var candidates []PracticeQuestion
 	for _, question := range r.practiceBank {
@@ -524,6 +540,19 @@ func (r *Repository) updatePractice(id string, update func(*PracticeSession) err
 	r.practices[id] = clonePracticeSession(session)
 	r.mu.Unlock()
 	return result, nil
+}
+
+func (r *Repository) markPracticeEventRecorded(id, submissionID string) error {
+	_, err := r.updatePractice(id, func(session *PracticeSession) error {
+		submission, ok := session.Submissions[submissionID]
+		if !ok {
+			return notFound()
+		}
+		submission.EventRecorded = true
+		session.Submissions[submissionID] = submission
+		return nil
+	})
+	return err
 }
 
 func (r *Repository) savePracticeContent(session PracticeSession) error {
@@ -701,12 +730,12 @@ func persistentMap(record tutoringPersistentRecord) map[string]any {
 func restoreClassroomOwners(interaction *ClassroomInteraction) {
 	if interaction.Answers == nil {
 		interaction.Answers = make(map[string]ClassroomAnswer)
-		return
 	}
 	for studentID, answer := range interaction.Answers {
 		answer.StudentID = studentID
 		interaction.Answers[studentID] = answer
 	}
+	interaction.AnswerCount = len(interaction.Answers)
 }
 
 func (r *Repository) seedQuestions() {
@@ -726,10 +755,12 @@ func (r *Repository) seedQuestions() {
 
 	questions := []PracticeQuestion{
 		{PublicQuestion: PublicQuestion{ID: "matrix-e-1", KnowledgePoint: "矩阵基本运算", Difficulty: "easy", Stem: "交换矩阵的两行会改变矩阵的行数吗？", Hint: "行交换只改变顺序。", Verified: true}, Answer: "不会", AcceptableAnswers: []string{"不改变", "不会改变"}},
+		{PublicQuestion: PublicQuestion{ID: "matrix-m-1", KnowledgePoint: "矩阵基本运算", Difficulty: "medium", Stem: "初等行变换中，某一行乘以非零常数后为什么仍与原方程组等价？", Hint: "思考能否通过逆操作恢复原行。", Verified: true}, Answer: "可以用该非零常数的倒数恢复原行", AcceptableAnswers: []string{"可以用倒数恢复原行", "非零数乘可以逆转"}},
 		{PublicQuestion: PublicQuestion{ID: "gauss-e-1", KnowledgePoint: "高斯消元", Difficulty: "easy", Stem: "高斯消元允许交换两行吗？", Hint: "回忆三种初等行变换。", Verified: true}, Answer: "允许", AcceptableAnswers: []string{"可以", "是"}},
 		{PublicQuestion: PublicQuestion{ID: "gauss-e-2", KnowledgePoint: "高斯消元", Difficulty: "easy", Stem: "行变换应作用于系数矩阵还是整个增广矩阵？", Hint: "方程两边必须保持等价。", Verified: true}, Answer: "整个增广矩阵", AcceptableAnswers: []string{"增广矩阵"}},
 		{PublicQuestion: PublicQuestion{ID: "gauss-m-1", KnowledgePoint: "高斯消元", Difficulty: "medium", Stem: "交换增广矩阵两行时，右端常数项如何处理？", Hint: "把每一行看作一个完整方程。", Verified: true}, Answer: "一起交换", AcceptableAnswers: []string{"同步交换", "同时交换"}, Prerequisite: "矩阵基本运算"},
 		{PublicQuestion: PublicQuestion{ID: "gauss-m-2", KnowledgePoint: "高斯消元", Difficulty: "medium", Stem: "消元的直接目标是什么？", Hint: "观察主元下方元素。", Verified: true}, Answer: "将主元下方元素化为零", AcceptableAnswers: []string{"主元下方化零", "构造阶梯形"}, Prerequisite: "矩阵基本运算"},
+		{PublicQuestion: PublicQuestion{ID: "calculation-e-1", KnowledgePoint: "消元计算", Difficulty: "easy", Stem: "将数值 8 除以 4，结果是多少？", Hint: "检查除法计算。", Verified: true}, Answer: "2"},
 		{PublicQuestion: PublicQuestion{ID: "calculation-m-1", KnowledgePoint: "消元计算", Difficulty: "medium", Stem: "将数值 6 除以 3，结果是多少？", Hint: "检查除法计算。", Verified: true}, Answer: "2"},
 		{PublicQuestion: PublicQuestion{ID: "gauss-h-1", KnowledgePoint: "高斯消元", Difficulty: "hard", Stem: "为什么初等行变换保持方程组解集不变？", Hint: "每种行变换都可逆。", Verified: true}, Answer: "初等行变换可逆", AcceptableAnswers: []string{"因为行变换可逆"}},
 		{PublicQuestion: PublicQuestion{ID: "gauss-h-2", KnowledgePoint: "高斯消元", Difficulty: "hard", Stem: "出现全零系数行但右端非零意味着什么？", Hint: "该行表示 0 等于非零常数。", Verified: true}, Answer: "方程组无解", AcceptableAnswers: []string{"无解"}},
@@ -778,7 +809,7 @@ func validatePracticeQuestion(question PracticeQuestion) error {
 		runeLength(question.Stem) > 1000 || runeLength(question.Answer) > 500 || runeLength(question.Hint) > 500 {
 		return invalid("practice question has an invalid field length")
 	}
-	if err := security.CheckInput(context.Background(), question.KnowledgePoint+"\n"+question.Stem+"\n"+question.Hint); err != nil {
+	if err := security.CheckInput(context.Background(), question.KnowledgePoint+"\n"+question.Prerequisite+"\n"+question.Stem+"\n"+question.Hint); err != nil {
 		return unsafeInput(err)
 	}
 	if runeLength(question.Prerequisite) > 100 {

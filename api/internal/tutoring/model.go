@@ -30,25 +30,19 @@ func (m OrchestratorModel) GenerateReviewPath(ctx context.Context, input ReviewM
 		return nil, err
 	}
 	if result == nil {
-		return nil, errors.New("empty model result")
+		return nil, invalidModelResponse(errors.New("empty model result"))
 	}
 	items, err := objectList(result.Payload["steps"])
 	if err != nil {
-		return nil, fmt.Errorf("decode review steps: %w", err)
+		return nil, invalidModelResponse(fmt.Errorf("decode review steps: %w", err))
 	}
 	drafts := make([]ReviewStepDraft, 0, len(items))
 	for _, item := range items {
-		knowledgePoint := stringValue(item["knowledgePoint"])
-		if knowledgePoint == "" {
-			// The target is server-selected from real evidence. Binding an
-			// omitted model field to it does not allow a new knowledge point.
-			knowledgePoint = input.Target
-		}
 		drafts = append(drafts, ReviewStepDraft{
 			Type:           stringValue(item["type"]),
 			Title:          stringValue(item["title"]),
 			Detail:         stringValue(item["detail"]),
-			KnowledgePoint: knowledgePoint,
+			KnowledgePoint: stringValue(item["knowledgePoint"]),
 		})
 	}
 	return drafts, nil
@@ -58,12 +52,19 @@ func (m OrchestratorModel) NextTutorQuestion(ctx context.Context, input TutorMod
 	if m.Orchestrator == nil {
 		return "", errors.New("orchestrator is not configured")
 	}
+	// Keep the prompt bounded even if a caller supplies a longer stored history.
+	// Preserve chronological order for the latest turns.
+	const maxTutorHistoryTurns = 4
+	if len(input.History) > maxTutorHistoryTurns {
+		input.History = input.History[len(input.History)-maxTutorHistoryTurns:]
+	}
 	result, err := m.Orchestrator.Run(ctx, nil, map[string]any{
 		"skill": "socratic_tutor",
 		"state": map[string]any{
 			"question":  input.QuestionStem,
 			"round":     input.Round,
 			"hitStreak": input.HitStreak,
+			"history":   input.History,
 		},
 		"reply": input.StudentReply,
 	})
@@ -71,7 +72,7 @@ func (m OrchestratorModel) NextTutorQuestion(ctx context.Context, input TutorMod
 		return "", err
 	}
 	if result == nil {
-		return "", errors.New("empty model result")
+		return "", invalidModelResponse(errors.New("empty model result"))
 	}
 	return stringValue(result.Payload["prompt"]), nil
 }
@@ -96,37 +97,21 @@ func (m OrchestratorModel) SummarizeClusters(ctx context.Context, groups []Clust
 		return nil, err
 	}
 	if result == nil {
-		return nil, errors.New("empty model result")
+		return nil, invalidModelResponse(errors.New("empty model result"))
 	}
+	modelMode := result.ModelMeta.Model
 	items, err := objectList(result.Payload["clusters"])
 	if err != nil {
-		return nil, fmt.Errorf("decode cluster summaries: %w", err)
+		return nil, invalidModelResponse(fmt.Errorf("decode cluster summaries: %w", err))
 	}
 	summaries := make([]ClusterSummaryDraft, 0, len(items))
-	for index, item := range items {
-		if index >= len(groups) {
-			// Preserve extras so the service validator rejects invented groups.
-			summaries = append(summaries, ClusterSummaryDraft{
-				GroupID:   stringValue(item["groupId"]),
-				MemberIDs: stringList(item["memberIds"]),
-				Label:     stringValue(item["label"]),
-				FollowUp:  stringValue(item["followUp"]),
-			})
-			continue
-		}
-		groupID := stringValue(item["groupId"])
-		if groupID == "" {
-			groupID = groups[index].ID
-		}
-		members := stringList(item["memberIds"])
-		if len(members) == 0 {
-			members = append([]string(nil), groups[index].MemberIDs...)
-		}
+	for _, item := range items {
 		summaries = append(summaries, ClusterSummaryDraft{
-			GroupID:   groupID,
-			MemberIDs: members,
+			GroupID:   stringValue(item["groupId"]),
+			MemberIDs: stringList(item["memberIds"]),
 			Label:     stringValue(item["label"]),
 			FollowUp:  stringValue(item["followUp"]),
+			ModelMode: modelMode,
 		})
 	}
 	return summaries, nil

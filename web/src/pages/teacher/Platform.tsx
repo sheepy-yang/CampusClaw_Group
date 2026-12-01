@@ -198,6 +198,7 @@ export function AssignmentBuilderPage() {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [title, setTitle] = useState("线性方程组随堂测验");
   const [knowledgePoint, setKnowledgePoint] = useState("线性方程组");
+  const [prerequisite, setPrerequisite] = useState("");
   const [stem, setStem] = useState("齐次线性方程组是否一定有解？");
   const [answer, setAnswer] = useState("是");
   const [maxScore, setMaxScore] = useState(10);
@@ -220,7 +221,11 @@ export function AssignmentBuilderPage() {
         body: JSON.stringify({
           title,
           maxScore,
-          items: [{ id: "q1", stem, answer, knowledgePoint, type: "short", difficulty: "基础", explanation: "依据已发布评分规则" }],
+          items: [{
+            id: "q1", stem, answer, knowledgePoint,
+            prerequisite: prerequisite.trim() || undefined,
+            type: "short", difficulty: "基础", explanation: "依据已发布评分规则",
+          }],
         }),
       });
       await refresh();
@@ -253,6 +258,7 @@ export function AssignmentBuilderPage() {
           <h3>新建作业草稿</h3>
           <label className="muted">标题<input value={title} onChange={(event) => setTitle(event.target.value)} /></label>
           <label className="muted">知识点<input value={knowledgePoint} onChange={(event) => setKnowledgePoint(event.target.value)} /></label>
+          <label className="muted">前置知识点（可选）<input value={prerequisite} onChange={(event) => setPrerequisite(event.target.value)} placeholder="概念错误时回退到这个知识点" /></label>
           <label className="muted">题干<textarea rows={4} value={stem} onChange={(event) => setStem(event.target.value)} /></label>
           <label className="muted">标准答案<input value={answer} onChange={(event) => setAnswer(event.target.value)} /></label>
           <label className="muted">作业总分<input type="number" min={0.1} max={10000} step={0.5} value={maxScore} onChange={(event) => setMaxScore(Number(event.target.value))} /></label>

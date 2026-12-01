@@ -48,6 +48,25 @@ func conflict(message string) error {
 	return newError(http.StatusConflict, "CONFLICT", message, nil)
 }
 
+type modelOutputError struct {
+	cause error
+}
+
+func (e *modelOutputError) Error() string { return e.cause.Error() }
+func (e *modelOutputError) Unwrap() error { return e.cause }
+
+func invalidModelResponse(cause error) error {
+	if cause == nil {
+		cause = errors.New("model returned an empty response")
+	}
+	return &modelOutputError{cause: cause}
+}
+
+func isInvalidModelResponse(err error) bool {
+	var target *modelOutputError
+	return errors.As(err, &target)
+}
+
 func invalidModelOutput(cause error) error {
 	return newError(http.StatusBadGateway, "MODEL_OUTPUT_INVALID", "model returned an invalid result", cause)
 }

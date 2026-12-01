@@ -55,3 +55,16 @@
   - Verify: `cd api && go test -race ./... && go vet ./...`
 - [x] 6.3 执行统一验证、Compose 配置和端到端演示；记录环境缺失与非生产级限制。
   - Verify: `make verify && docker compose config --quiet`
+
+## 7. 维护收尾（本轮新增，验证后再勾选）
+
+- [x] 7.1 修正复习路径的有效证据门槛，补齐仅有 completed/unknown 活动时不调用模型的测试。
+  - Verify: `cd api && go test ./internal/tutoring -run 'TestReviewPath'`
+- [x] 7.2 追问模型接收有限历史上下文、明确系统提示和答案释放措辞测试；学生刷新后可恢复自己的会话。
+  - Verify: `cd api && go test ./internal/agent ./internal/tutoring && npm --prefix web run build`
+- [x] 7.3 自适应练习严格从 medium 开始，缺少目标难度时如实返回可用难度转移，并支持刷新恢复。
+  - Verify: `cd api && go test ./internal/tutoring -run 'TestAdaptivePractice' && npm --prefix web run build`
+- [x] 7.4 课堂互动返回人数但不泄露原始回答，教师可恢复关闭的互动并重试分析，聚类结果包含匿名典型回答。
+  - Verify: `cd api && go test ./internal/tutoring ./internal/httpserver -run 'Classroom|Tutoring' && npm --prefix web run build`
+- [x] 7.5 复习路径/课堂聚类模型输出不完整时不伪造 AI 结果；离线聚类严格保留服务端分组成员。
+  - Verify: `cd api && go test ./internal/agent ./internal/gateway ./internal/tutoring`

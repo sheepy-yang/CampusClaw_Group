@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -65,38 +66,35 @@ func (a *DefaultContentAgent) Generate(ctx context.Context, input map[string]any
 	if skill == "" {
 		skill = "content"
 	}
-	resp, err := a.LLM.Chat(ctx, gateway.ChatRequest{
-		Messages: []gateway.ChatMessage{{Role: "user", Content: "生成教学结构化结果：" + skill + " " + fmt.Sprint(input)}},
-	})
+	messages := make([]gateway.ChatMessage, 0, 2)
+	switch skill {
+	case "复习路径", "review_path":
+		messages = append(messages, gateway.ChatMessage{
+			Role:    "system",
+			Content: "你负责生成个性化复习路径。只依据输入中的真实学习证据和目标知识点，生成 3 到 5 个有顺序的步骤。每步必须包含 type、title、detail、knowledgePoint；type 只能是 read、example、practice、self_test。不得新增输入中不存在的知识点，不得声称自测计入正式成绩。只输出 JSON：{\"steps\":[...] }。",
+		})
+	case "聚类", "classroom_cluster":
+		messages = append(messages, gateway.ChatMessage{
+			Role:    "system",
+			Content: "你负责总结课堂回答的既有匿名分组。只能总结输入中的 groupId 和 memberIds，不得新增、删除或移动成员，不得推断学生身份或生成成绩排名。每组输出 groupId、memberIds、label、followUp。只输出 JSON：{\"clusters\":[...] }。",
+		})
+	}
+	encodedInput, marshalErr := json.Marshal(input)
+	inputText := fmt.Sprint(input)
+	if marshalErr == nil {
+		inputText = string(encodedInput)
+	}
+	messages = append(messages, gateway.ChatMessage{Role: "user", Content: "生成教学结构化结果：" + inputText})
+	resp, err := a.LLM.Chat(ctx, gateway.ChatRequest{Messages: messages})
 	if err != nil {
 		return nil, err
+	}
+	if resp == nil {
+		return nil, fmt.Errorf("empty LLM response")
 	}
 	payload := resp.RawJSON
 	if payload == nil {
 		payload = map[string]any{"text": resp.Text}
-	}
-	switch skill {
-	case "复习路径", "review_path":
-		if countObjectItems(payload["steps"]) == 0 {
-			target := fmt.Sprint(input["targetKnowledgePoint"])
-			payload = map[string]any{"steps": []map[string]any{
-				{"type": "read", "title": "回顾关键概念", "detail": "结合讲义重新梳理定义与条件", "knowledgePoint": target},
-				{"type": "example", "title": "分析典型例题", "detail": "定位易错步骤并解释原因", "knowledgePoint": target},
-				{"type": "practice", "title": "完成针对性练习", "detail": "用新题检验是否真正掌握", "knowledgePoint": target},
-			}}
-		}
-	case "聚类", "classroom_cluster":
-		if countObjectItems(payload["clusters"]) == 0 {
-			groups, _ := input["groups"].([]map[string]any)
-			clusters := make([]map[string]any, 0, len(groups))
-			for _, group := range groups {
-				clusters = append(clusters, map[string]any{
-					"groupId": group["groupId"], "memberIds": group["members"],
-					"label": "相似作答思路", "followUp": "请说明这个步骤成立所依据的条件。",
-				})
-			}
-			payload = map[string]any{"clusters": clusters}
-		}
 	}
 	return &StructuredResult{
 		Payload:    payload,
@@ -192,23 +190,33 @@ func (DefaultVerifierAgent) Verify(_ context.Context, result *StructuredResult, 
 type DefaultTutorAgent struct{ LLM gateway.Client }
 
 func (a *DefaultTutorAgent) NextTurn(ctx context.Context, state map[string]any, studentReply string) (*StructuredResult, error) {
+	stateJSON, _ := json.Marshal(state)
 	resp, err := a.LLM.Chat(ctx, gateway.ChatRequest{
-		Messages: []gateway.ChatMessage{{
-			Role:    "user",
-			Content: "追问式辅导 reply=" + studentReply + " state=" + fmt.Sprint(state),
-		}},
+		Messages: []gateway.ChatMessage{
+			{
+				Role:    "system",
+				Content: "你是一名追问式学习导师。根据题目、历史对话和学生最新回答提出一个简短、具体的引导问题。不要直接给出标准答案、完整解法或关键结论；一次只问一个问题。只输出 JSON：{\"prompt\":\"...\"}。如果学生明确要求完整讲解，也不要在这里释放答案，答案释放由服务端规则控制。",
+			},
+			{
+				Role:    "user",
+				Content: "辅导状态=" + string(stateJSON) + "\n学生最新回答=" + studentReply,
+			},
+		},
 	})
 	if err != nil {
 		return nil, err
 	}
-	hit := strings.Contains(studentReply, "右端") || strings.Contains(studentReply, "增广") || strings.Contains(studentReply, "同步")
+	if resp == nil {
+		return nil, fmt.Errorf("empty LLM response")
+	}
 	payload := resp.RawJSON
 	if payload == nil {
-		payload = map[string]any{}
-	}
-	payload["hit"] = hit
-	if _, ok := payload["prompt"]; !ok {
-		payload["prompt"] = "你交换行之后，右端的常数项有没有一起交换？"
+		var parsed map[string]any
+		if err := json.Unmarshal([]byte(strings.TrimSpace(resp.Text)), &parsed); err == nil && parsed != nil {
+			payload = parsed
+		} else {
+			payload = map[string]any{"prompt": strings.TrimSpace(resp.Text)}
+		}
 	}
 	return &StructuredResult{
 		Payload:    payload,

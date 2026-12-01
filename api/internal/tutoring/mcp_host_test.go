@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/sheepy-yang/CampusClaw_Group/api/internal/store"
 )
 
 func testToolDescriptors() []MCPToolDescriptor {
@@ -275,6 +277,44 @@ func (fakeToolData) AssignmentScores(context.Context, string, string) ([]float64
 
 func (fakeToolData) StudentMistakes(context.Context, string, string) ([]ToolMistake, error) {
 	return []ToolMistake{{KnowledgePoint: "高斯消元", ErrorCause: "漏变换右端", QuestionSummary: "化简矩阵"}}, nil
+}
+
+func TestStoreToolDataSourceReadsClassScopedAssignmentScores(t *testing.T) {
+	memory := &store.Memory{
+		Assignments: map[string]store.Assignment{},
+		Submissions: map[string]store.Submission{},
+	}
+	memory.SaveAssignment(store.Assignment{
+		ID: "assignment-1", ClassID: "class-1", Status: "published",
+	})
+	scoreOne, scoreTwo := 8.0, 6.0
+	memory.SaveSubmission(store.Submission{
+		ID: "submission-1", AssignmentID: "assignment-1", ClassID: "class-1",
+		Score: &scoreOne, MaxScore: 10,
+	})
+	memory.SaveSubmission(store.Submission{
+		ID: "submission-2", AssignmentID: "assignment-1", ClassID: "class-1",
+		Score: &scoreTwo, MaxScore: 10,
+	})
+	memory.SaveAssignment(store.Assignment{
+		ID: "assignment-other", ClassID: "class-other", Status: "published",
+	})
+	otherScore := 10.0
+	memory.SaveSubmission(store.Submission{
+		ID: "submission-other", AssignmentID: "assignment-other", ClassID: "class-other",
+		Score: &otherScore, MaxScore: 10,
+	})
+
+	scores, err := (StoreToolDataSource{Memory: memory}).AssignmentScores(context.Background(), "class-1", "assignment-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(scores) != 2 || scores[0] != 60 || scores[1] != 80 {
+		t.Fatalf("unexpected normalized scores: %#v", scores)
+	}
+	if _, err := (StoreToolDataSource{Memory: memory}).AssignmentScores(context.Background(), "class-2", "assignment-1"); err != ErrScopedDataNotFound {
+		t.Fatalf("cross-class assignment should be hidden, got %v", err)
+	}
 }
 
 func TestTeachingToolsEnforcesPrincipalScopeAndAuditsWithoutPayloads(t *testing.T) {

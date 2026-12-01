@@ -137,6 +137,15 @@ func (s *Service) learningState(studentID, classID string, now time.Time) (Learn
 	}, nil
 }
 
+func hasEffectiveLearningEvidence(points []KnowledgePointState) bool {
+	for _, point := range points {
+		if point.EvidenceCount > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 func masteryLevel(evidenceCount int, successRate float64) MasteryLevel {
 	if evidenceCount < 3 {
 		return MasteryInsufficientData
@@ -175,7 +184,7 @@ func (s *Service) GenerateReviewPath(ctx context.Context, principal auth.Princip
 			return ReviewPathResult{}, unsafeInput(err)
 		}
 	}
-	if len(state.KnowledgePoints) == 0 && len(mistakes) == 0 {
+	if !hasEffectiveLearningEvidence(state.KnowledgePoints) && len(mistakes) == 0 {
 		result := ReviewPathResult{Skipped: true, Reason: "no recent learning evidence"}
 		s.log(ctx, principal, "tutoring.review_path.skipped", map[string]any{"reason": "no_recent_evidence"})
 		return result, nil
@@ -194,6 +203,9 @@ func (s *Service) GenerateReviewPath(ctx context.Context, principal auth.Princip
 		Target:          target,
 	})
 	if err != nil {
+		if isInvalidModelResponse(err) {
+			return ReviewPathResult{}, invalidModelOutput(err)
+		}
 		return ReviewPathResult{}, modelUnavailable(err)
 	}
 	if err := validateReviewDrafts(ctx, drafts, state.KnowledgePoints, mistakes); err != nil {

@@ -123,10 +123,11 @@ type TutorSession struct {
 }
 
 type TutorModelInput struct {
-	QuestionStem string `json:"questionStem"`
-	Round        int    `json:"round"`
-	HitStreak    int    `json:"hitStreak"`
-	StudentReply string `json:"studentReply,omitempty"`
+	QuestionStem string      `json:"questionStem"`
+	Round        int         `json:"round"`
+	HitStreak    int         `json:"hitStreak"`
+	StudentReply string      `json:"studentReply,omitempty"`
+	History      []TutorTurn `json:"history,omitempty"`
 }
 
 type TutorModel interface {
@@ -151,9 +152,12 @@ type PracticeQuestion struct {
 }
 
 type PracticeSubmission struct {
-	ID         string         `json:"submissionId"`
-	AnswerText string         `json:"-"`
-	Result     PracticeResult `json:"result"`
+	ID             string         `json:"submissionId"`
+	AnswerText     string         `json:"-"`
+	KnowledgePoint string         `json:"-"`
+	EventID        string         `json:"-"`
+	EventRecorded  bool           `json:"-"`
+	Result         PracticeResult `json:"result"`
 }
 
 type PracticeResult struct {
@@ -222,6 +226,7 @@ type ClusterSummaryDraft struct {
 	MemberIDs []string `json:"memberIds"`
 	Label     string   `json:"label"`
 	FollowUp  string   `json:"followUp"`
+	ModelMode string   `json:"-"`
 }
 
 type ClassroomCluster struct {
@@ -230,6 +235,7 @@ type ClassroomCluster struct {
 	Size      int      `json:"size"`
 	Label     string   `json:"label"`
 	FollowUp  string   `json:"followUp"`
+	Examples  []string `json:"examples,omitempty"`
 }
 
 type ClassroomAnalysis struct {
@@ -243,16 +249,17 @@ type ClassroomAnalysis struct {
 }
 
 type ClassroomInteraction struct {
-	ID        string                     `json:"id"`
-	ClassID   string                     `json:"classId"`
-	TeacherID string                     `json:"teacherId"`
-	Prompt    string                     `json:"prompt"`
-	Status    string                     `json:"status"`
-	Answers   map[string]ClassroomAnswer `json:"-"`
-	Analysis  *ClassroomAnalysis         `json:"analysis,omitempty"`
-	CreatedAt time.Time                  `json:"createdAt"`
-	ClosedAt  *time.Time                 `json:"closedAt,omitempty"`
-	UpdatedAt time.Time                  `json:"updatedAt"`
+	ID          string                     `json:"id"`
+	ClassID     string                     `json:"classId"`
+	TeacherID   string                     `json:"teacherId"`
+	Prompt      string                     `json:"prompt"`
+	Status      string                     `json:"status"`
+	AnswerCount int                        `json:"answerCount"`
+	Answers     map[string]ClassroomAnswer `json:"-"`
+	Analysis    *ClassroomAnalysis         `json:"analysis,omitempty"`
+	CreatedAt   time.Time                  `json:"createdAt"`
+	ClosedAt    *time.Time                 `json:"closedAt,omitempty"`
+	UpdatedAt   time.Time                  `json:"updatedAt"`
 }
 
 type ClassroomClusterModel interface {

@@ -198,13 +198,18 @@ func TestAssignmentSubmissionIsIdempotentAndCreatesMistake(t *testing.T) {
 		"title": "线代测验",
 		"items": []map[string]any{{
 			"id": "q1", "stem": "齐次线性方程是否至少有零解？", "type": "choice",
-			"answer": "是", "knowledgePoint": "齐次线性方程组", "explanation": "零向量总是解",
+			"answer": "是", "knowledgePoint": "齐次线性方程组", "prerequisite": "矩阵基本运算",
+			"explanation": "零向量总是解",
 		}},
 	}, nil)
 	if created.Code != http.StatusCreated {
 		t.Fatalf("create assignment status = %d body=%s", created.Code, created.Body.String())
 	}
 	assignmentID := decodeMap(t, created)["id"].(string)
+	createdAssignment, exists := store.Default.GetAssignment(assignmentID)
+	if !exists || createdAssignment.Items[0].Prerequisite != "矩阵基本运算" {
+		t.Fatalf("assignment prerequisite was not persisted: %#v", createdAssignment.Items)
+	}
 	published := platformRequest(t, handler, http.MethodPost, "/api/v1/assignments/"+assignmentID+"/publish", "teacher-demo", nil, nil)
 	if published.Code != http.StatusOK {
 		t.Fatalf("publish status = %d body=%s", published.Code, published.Body.String())

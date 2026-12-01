@@ -4,6 +4,7 @@ import { api, classApiPath, newIdempotencyKey, uploadAttachment } from "../../ap
 import { SkillPanel } from "../../components/SkillPanel";
 import { MCPToolsPage } from "../../components/MCPTools";
 import { AssistantPage, AssignmentsPage } from "./Learning";
+import { AdaptivePracticePage, ClassroomAnswerPage, ReviewPathPage, SocraticTutorPage } from "./Tutoring";
 
 function Preview() {
   return (
@@ -13,136 +14,6 @@ function Preview() {
       actionLabel="查看已发布预习单"
       onRun={() => api(classApiPath("/contents?skill=preview_sheet"))}
     />
-  );
-}
-
-function ReviewPath() {
-  return (
-    <SkillPanel
-      title="个性化复习路径"
-      description="根据近两周错题生成 3～5 步计划；自测不计成绩。"
-      onRun={() => api("/api/v1/skills/review-path", { method: "POST", body: "{}" })}
-    />
-  );
-}
-
-function Adaptive() {
-  const [sessionId, setSessionId] = useState("");
-  const [question, setQuestion] = useState<{ id: string; stem: string; difficulty: string } | null>(null);
-  const [answer, setAnswer] = useState("");
-  const [knowledgePoint, setKnowledgePoint] = useState("");
-  return (
-    <div className="grid">
-      <SkillPanel
-        title="自适应练习闯关"
-        description="状态转移可解释；动态题经校验后展示；不计正式成绩。"
-        actionLabel="开始练习"
-        onRun={async () => {
-          if (!knowledgePoint.trim()) throw new Error("请先输入教师已发布作业中的知识点");
-          const res = await api<{ id: string; question: { id: string; stem: string; difficulty: string } }>("/api/v1/skills/adaptive-practice/start", {
-            method: "POST",
-            body: JSON.stringify({ knowledgePoint: knowledgePoint.trim() }),
-          });
-          setSessionId(res.id);
-          setQuestion(res.question);
-          return res;
-        }}
-      >
-        <label className="muted">知识点
-          <input value={knowledgePoint} onChange={(event) => setKnowledgePoint(event.target.value)} placeholder="例如：高斯消元" />
-        </label>
-      </SkillPanel>
-      {sessionId && (
-        <section className="panel grid">
-          <h2>当前题目</h2>
-          <p><span className="pill">{question?.difficulty}</span> {question?.stem}</p>
-          <textarea rows={3} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="输入答案" />
-          <div className="row">
-            <button onClick={async () => {
-              const result = await api<{ finished: boolean; question?: { id: string; stem: string; difficulty: string } }>(
-                "/api/v1/skills/adaptive-practice/submit",
-                {
-                  method: "POST",
-                  body: JSON.stringify({
-                    sessionId,
-                    submissionId: newIdempotencyKey("practice"),
-                    answerText: answer,
-                  }),
-                },
-              );
-              setAnswer("");
-              setQuestion(result.question || null);
-              if (result.finished) setSessionId("");
-              alert(JSON.stringify(result, null, 2));
-            }} disabled={!answer.trim()}>提交答案</button>
-            <button className="secondary" onClick={async () => {
-              const result = await api("/api/v1/skills/adaptive-practice/hint", {
-                method: "POST", body: JSON.stringify({ sessionId }),
-              });
-              alert(JSON.stringify(result, null, 2));
-            }}>查看提示</button>
-          </div>
-        </section>
-      )}
-    </div>
-  );
-}
-
-function Tutor() {
-  const [sessionId, setSessionId] = useState("");
-  const [reply, setReply] = useState("");
-  return (
-    <div className="grid">
-      <SkillPanel
-        title="追问式辅导"
-        description="连续两轮击中要点 / 达轮次上限 / 要求讲解后才释放完整解析。"
-        actionLabel="开始辅导"
-        onRun={async () => {
-          const res = await api<{ id: string }>("/api/v1/skills/socratic-tutor/start", {
-            method: "POST",
-            body: JSON.stringify({ questionId: "" }),
-          });
-          setSessionId(res.id);
-          return res;
-        }}
-      />
-      {sessionId && (
-        <SkillPanel
-          title="回答追问"
-          description="根据系统追问补充你的推理；连续两轮命中关键概念后释放完整解析。"
-          actionLabel="提交回答"
-          onRun={() =>
-            api("/api/v1/skills/socratic-tutor", {
-              method: "POST",
-              body: JSON.stringify({ sessionId, reply }),
-            })
-          }
-        >
-          <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} />
-          <button className="secondary" onClick={() => setReply("请直接讲解")}>要求直接讲解</button>
-        </SkillPanel>
-      )}
-    </div>
-  );
-}
-
-function Classroom() {
-  const [text, setText] = useState("秩相等说明有解");
-  return (
-    <SkillPanel
-      title="课堂短文本互动"
-      description="提交短答供教师聚类；不计成绩。"
-      actionLabel="提交回答"
-      onRun={async () => {
-        const active = await api<{ interaction: { id: string } }>("/api/v1/classroom/interactions/active");
-        return api("/api/v1/skills/classroom-cluster/answer", {
-          method: "POST",
-          body: JSON.stringify({ sessionId: active.interaction.id, text }),
-        });
-      }}
-    >
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} />
-    </SkillPanel>
   );
 }
 
@@ -352,10 +223,10 @@ export function StudentHome() {
           <Route path="multimodal" element={<MultimodalAssignment />} />
           <Route path="assistant" element={<AssistantPage />} />
           <Route path="preview" element={<Preview />} />
-          <Route path="review-path" element={<ReviewPath />} />
-          <Route path="adaptive" element={<Adaptive />} />
-          <Route path="tutor" element={<Tutor />} />
-          <Route path="classroom" element={<Classroom />} />
+          <Route path="review-path" element={<ReviewPathPage />} />
+          <Route path="adaptive" element={<AdaptivePracticePage />} />
+          <Route path="tutor" element={<SocraticTutorPage />} />
+          <Route path="classroom" element={<ClassroomAnswerPage />} />
           <Route path="mcp" element={<MCPToolsPage />} />
           <Route path="attempt" element={<Attempt />} />
           <Route path="*" element={<p className="empty-hint">从左侧选择一项学习活动。</p>} />

@@ -12,6 +12,8 @@ export function setSession(token: string, role: string, classId: string) {
   if (localStorage.getItem(CLASS_KEY) !== classId) {
     localStorage.removeItem("campusclaw_lesson_plan_id");
     localStorage.removeItem("campusclaw_classroom_session");
+    sessionStorage.removeItem("campusclaw_adaptive_practice_session");
+    sessionStorage.removeItem("campusclaw_socratic_tutor_session");
   }
   localStorage.setItem(TOKEN_KEY, token);
   localStorage.setItem(ROLE_KEY, role);
@@ -24,6 +26,8 @@ export function clearSession() {
   localStorage.removeItem(CLASS_KEY);
   localStorage.removeItem("campusclaw_lesson_plan_id");
   localStorage.removeItem("campusclaw_classroom_session");
+  sessionStorage.removeItem("campusclaw_adaptive_practice_session");
+  sessionStorage.removeItem("campusclaw_socratic_tutor_session");
 }
 
 export async function logout() {

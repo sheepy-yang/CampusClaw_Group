@@ -110,6 +110,8 @@ func TestTutoringRoutesRequireAuthentication(t *testing.T) {
 		{http.MethodPost, "/api/v1/skills/socratic-tutor/start", `{"questionId":"q-wrong-1"}`},
 		{http.MethodPost, "/api/v1/skills/adaptive-practice/start", `{"knowledgePoint":"高斯消元"}`},
 		{http.MethodPost, "/api/v1/classroom/interactions", `{"prompt":"问题"}`},
+		{http.MethodGet, "/api/v1/classroom/interactions/active", ""},
+		{http.MethodGet, "/api/v1/classroom/interactions/session-1", ""},
 		{http.MethodGet, "/api/v1/mcp/tools", ""},
 	}
 	for _, test := range tests {
@@ -207,6 +209,16 @@ func TestClassroomHTTPEnforcesTeacherStudentLifecycle(t *testing.T) {
 	if answer.Code != http.StatusOK {
 		t.Fatalf("answer status=%d body=%s", answer.Code, answer.Body)
 	}
+	restored := tutoringRequest(handler, http.MethodGet, "/api/v1/classroom/interactions/"+interaction.ID, "teacher-demo", "")
+	if restored.Code != http.StatusOK || !bytes.Contains(restored.Body.Bytes(), []byte(`"answerCount":1`)) || bytes.Contains(restored.Body.Bytes(), []byte("回答")) {
+		t.Fatalf("teacher interaction restore status=%d body=%s", restored.Code, restored.Body)
+	}
+	studentActive := tutoringRequest(handler, http.MethodGet, "/api/v1/classroom/interactions/active", "student-demo", "")
+	if studentActive.Code != http.StatusOK || !bytes.Contains(studentActive.Body.Bytes(), []byte(`"answerCount":1`)) || bytes.Contains(studentActive.Body.Bytes(), []byte("回答")) {
+		t.Fatalf("student active interaction leaked raw answers: status=%d body=%s", studentActive.Code, studentActive.Body)
+	}
+	studentRestore := tutoringRequest(handler, http.MethodGet, "/api/v1/classroom/interactions/"+interaction.ID, "student-demo", "")
+	assertAPIError(t, studentRestore, http.StatusForbidden, "FORBIDDEN")
 	closeResponse := tutoringRequest(handler, http.MethodPost, "/api/v1/classroom/interactions/"+interaction.ID+"/close", "teacher-demo", `{}`)
 	if closeResponse.Code != http.StatusOK {
 		t.Fatalf("close status=%d body=%s", closeResponse.Code, closeResponse.Body)

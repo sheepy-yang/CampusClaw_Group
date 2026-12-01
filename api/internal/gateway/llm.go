@@ -275,13 +275,7 @@ func synthesize(prompt string, multimodal bool) map[string]any {
 			"hit":      strings.Contains(prompt, "右端") || strings.Contains(prompt, "增广"),
 		}
 	case strings.Contains(prompt, "聚类"):
-		return map[string]any{
-			"clusters": []map[string]any{
-				{"label": "正确：秩条件", "size": 2, "followUp": "能否举反例？"},
-				{"label": "误区：只看系数矩阵", "size": 2, "followUp": "增广矩阵差在哪？"},
-				{"label": "表层：背定义", "size": 1, "followUp": "用自己的话解释"},
-			},
-		}
+		return offlineClusterSummaries(prompt)
 	case strings.Contains(prompt, "练习") || strings.Contains(lower, "adaptive"):
 		return map[string]any{
 			"question": map[string]any{
@@ -295,6 +289,35 @@ func synthesize(prompt string, multimodal bool) map[string]any {
 	default:
 		return map[string]any{"note": fmt.Sprintf("offline synthesis for %d chars", len(prompt))}
 	}
+}
+
+func offlineClusterSummaries(prompt string) map[string]any {
+	const marker = "生成教学结构化结果："
+	index := strings.LastIndex(prompt, marker)
+	if index < 0 {
+		return map[string]any{"clusters": []map[string]any{}}
+	}
+	var input map[string]any
+	if err := json.Unmarshal([]byte(strings.TrimSpace(prompt[index+len(marker):])), &input); err != nil {
+		return map[string]any{"clusters": []map[string]any{}}
+	}
+	groups, _ := input["groups"].([]any)
+	clusters := make([]map[string]any, 0, len(groups))
+	for index, rawGroup := range groups {
+		group, ok := rawGroup.(map[string]any)
+		if !ok {
+			continue
+		}
+		groupID, _ := group["groupId"].(string)
+		members, _ := group["members"].([]any)
+		clusters = append(clusters, map[string]any{
+			"groupId":   groupID,
+			"memberIds": members,
+			"label":     fmt.Sprintf("回答类型 %d", index+1),
+			"followUp":  "请说明这一回答背后的概念依据。",
+		})
+	}
+	return map[string]any{"clusters": clusters}
 }
 
 // HTTPClient 可选真实网关（有密钥时启用）；失败时降级到 Offline。

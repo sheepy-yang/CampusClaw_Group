@@ -21,6 +21,12 @@ func (s *Service) StartTutor(ctx context.Context, principal auth.Principal, ques
 	var ok bool
 	if questionID == "" {
 		question, ok = s.repository.latestMistakeTutorQuestion(principal.UserID, principal.ClassID)
+		// The local/demo seed includes a verified tutoring question, while the
+		// generic seeded mistakes may not contain a standard answer. Keep the
+		// default student entry usable without inventing a question or solution.
+		if !ok {
+			question, ok = s.repository.tutorQuestion("q-wrong-1")
+		}
 	} else {
 		question, ok = s.repository.tutorQuestion(questionID)
 	}
@@ -35,6 +41,9 @@ func (s *Service) StartTutor(ctx context.Context, principal auth.Principal, ques
 		QuestionStem: question.Stem,
 	})
 	if err != nil {
+		if isInvalidModelResponse(err) {
+			return TutorSession{}, invalidModelOutput(err)
+		}
 		return TutorSession{}, modelUnavailable(err)
 	}
 	if err := validateTutorPrompt(ctx, prompt, question.FullSolution); err != nil {
@@ -122,8 +131,12 @@ func (s *Service) ContinueTutor(ctx context.Context, principal auth.Principal, s
 			Round:        next.Round,
 			HitStreak:    next.HitStreak,
 			StudentReply: reply,
+			History:      append([]TutorTurn(nil), session.History...),
 		})
 		if err != nil {
+			if isInvalidModelResponse(err) {
+				return TutorSession{}, invalidModelOutput(err)
+			}
 			return TutorSession{}, modelUnavailable(err)
 		}
 		if err := validateTutorPrompt(ctx, prompt, question.FullSolution); err != nil {
@@ -173,7 +186,16 @@ func evaluateConceptHit(reply string, question TutorQuestion) bool {
 	for _, group := range question.KeyConceptGroups {
 		matched := false
 		for _, concept := range group {
-			if strings.Contains(normalized, normalizeText(concept)) {
+			normalizedConcept := normalizeText(concept)
+			if normalizedConcept != "" && strings.Contains(normalized, normalizedConcept) {
+				matched = true
+				break
+			}
+			// Mistake-derived questions use the teacher's full standard answer
+			// as their concept source. Accept a concise paraphrase when it
+			// preserves enough of the answer's character bigrams; exact full-
+			// sentence repetition should not be required from a student.
+			if runeLength(normalizedConcept) >= 12 && conceptCoverage(normalized, normalizedConcept) >= 0.2 {
 				matched = true
 				break
 			}
@@ -185,9 +207,36 @@ func evaluateConceptHit(reply string, question TutorQuestion) bool {
 	return true
 }
 
+func conceptCoverage(reply, concept string) float64 {
+	replyRunes := []rune(normalizeText(reply))
+	conceptRunes := []rune(normalizeText(concept))
+	if len(replyRunes) < 2 || len(conceptRunes) < 2 {
+		return 0
+	}
+	conceptBigrams := make(map[string]struct{}, len(conceptRunes)-1)
+	for index := 0; index+1 < len(conceptRunes); index++ {
+		conceptBigrams[string(conceptRunes[index:index+2])] = struct{}{}
+	}
+	if len(conceptBigrams) == 0 {
+		return 0
+	}
+	matched := make(map[string]struct{})
+	for index := 0; index+1 < len(replyRunes); index++ {
+		bigram := string(replyRunes[index : index+2])
+		if _, exists := conceptBigrams[bigram]; exists {
+			matched[bigram] = struct{}{}
+		}
+	}
+	return float64(len(matched)) / float64(len(conceptBigrams))
+}
+
 func requestsExplanation(reply string) bool {
 	normalized := normalizeText(reply)
-	for _, phrase := range []string{"直接讲解", "我要答案", "给我答案", "请讲解", "看解析", "完整解析"} {
+	for _, phrase := range []string{
+		"直接讲解", "请直接讲", "我要答案", "给我答案", "给我完整答案",
+		"直接给答案", "直接给我答案", "请讲解", "给我讲解", "完整讲解",
+		"看解析", "看答案", "我想看答案", "我想看解析", "完整解析",
+	} {
 		if strings.Contains(normalized, normalizeText(phrase)) {
 			return true
 		}

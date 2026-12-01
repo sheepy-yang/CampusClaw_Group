@@ -328,6 +328,7 @@ func handleCreateAssignment(w http.ResponseWriter, r *http.Request, p auth.Princ
 		body.Items[i].Stem = strings.TrimSpace(body.Items[i].Stem)
 		body.Items[i].Answer = strings.TrimSpace(body.Items[i].Answer)
 		body.Items[i].KnowledgePoint = strings.TrimSpace(body.Items[i].KnowledgePoint)
+		body.Items[i].Prerequisite = strings.TrimSpace(body.Items[i].Prerequisite)
 		if body.Items[i].ID == "" {
 			body.Items[i].ID = store.NewID("q")
 		}
@@ -336,6 +337,10 @@ func handleCreateAssignment(w http.ResponseWriter, r *http.Request, p auth.Princ
 		}
 		if len([]rune(body.Items[i].KnowledgePoint)) > 100 {
 			writeErr(w, r, http.StatusBadRequest, "BAD_REQUEST", "knowledgePoint must not exceed 100 characters")
+			return
+		}
+		if len([]rune(body.Items[i].Prerequisite)) > 100 {
+			writeErr(w, r, http.StatusBadRequest, "BAD_REQUEST", "prerequisite must not exceed 100 characters")
 			return
 		}
 		if body.Items[i].Stem == "" || body.Items[i].Answer == "" {

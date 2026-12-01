@@ -56,7 +56,24 @@ func (s *Service) ActiveInteraction(_ context.Context, principal auth.Principal)
 	if !ok {
 		return nil, nil
 	}
+	// Student and teacher pages only need the prompt, status and count.
+	interaction.Answers = nil
 	return &interaction, nil
+}
+
+func (s *Service) InteractionForTeacher(_ context.Context, principal auth.Principal, interactionID string) (ClassroomInteraction, error) {
+	if principal.Role != auth.RoleTeacher {
+		return ClassroomInteraction{}, forbidden("only teachers can inspect classroom interaction status")
+	}
+	if !s.repository.skillEnabled(principal.ClassID, "classroom_cluster") {
+		return ClassroomInteraction{}, forbidden("classroom clustering is disabled for this class")
+	}
+	interaction, ok := s.repository.interaction(strings.TrimSpace(interactionID))
+	if !ok || interaction.ClassID != principal.ClassID {
+		return ClassroomInteraction{}, notFound()
+	}
+	interaction.Answers = nil
+	return interaction, nil
 }
 
 func (s *Service) SubmitClassroomAnswer(ctx context.Context, principal auth.Principal, interactionID, text string) (map[string]any, error) {
@@ -89,6 +106,7 @@ func (s *Service) SubmitClassroomAnswer(ctx context.Context, principal auth.Prin
 		answer.Text = text
 		answer.UpdatedAt = s.now().UTC()
 		interaction.Answers[principal.UserID] = answer
+		interaction.AnswerCount = len(interaction.Answers)
 		interaction.UpdatedAt = answer.UpdatedAt
 		return nil
 	})
@@ -133,8 +151,9 @@ func (s *Service) CloseInteraction(ctx context.Context, principal auth.Principal
 		return ClassroomInteraction{}, err
 	}
 	s.log(ctx, principal, "tutoring.classroom.closed", map[string]any{
-		"sessionId": interaction.ID, "answerCount": len(interaction.Answers),
+		"sessionId": interaction.ID, "answerCount": interaction.AnswerCount,
 	})
+	interaction.Answers = nil
 	return interaction, nil
 }
 
@@ -195,13 +214,20 @@ func (s *Service) ClusterInteraction(ctx context.Context, principal auth.Princip
 	} else {
 		summaries, err := s.clusterModel.SummarizeClusters(ctx, groups)
 		if err != nil {
+			if isInvalidModelResponse(err) {
+				return ClassroomAnalysis{}, invalidModelOutput(err)
+			}
 			return ClassroomAnalysis{}, modelUnavailable(err)
 		}
 		clusters, err = validateClusterSummaries(ctx, groups, summaries)
 		if err != nil {
 			return ClassroomAnalysis{}, invalidModelOutput(err)
 		}
-		mode = "model_summary"
+		if len(summaries) > 0 && summaries[0].ModelMode == "offline-demo" {
+			mode = "deterministic"
+		} else {
+			mode = "model_summary"
+		}
 	}
 	analysis := ClassroomAnalysis{
 		Mode:          mode,
@@ -333,6 +359,28 @@ func deterministicClusterSummaries(groups []ClusterDraft) []ClassroomCluster {
 			Size:      len(group.MemberIDs),
 			Label:     "回答类型 " + string(rune('1'+index)),
 			FollowUp:  "请说明这一回答背后的概念依据。",
+			Examples:  classroomExamples(group.Texts),
+		}
+	}
+	return result
+}
+
+func classroomExamples(texts []string) []string {
+	const maxExamples = 2
+	const maxRunes = 120
+	result := make([]string, 0, maxExamples)
+	for _, text := range texts {
+		text = strings.TrimSpace(text)
+		if text == "" {
+			continue
+		}
+		runes := []rune(text)
+		if len(runes) > maxRunes {
+			text = string(runes[:maxRunes]) + "…"
+		}
+		result = append(result, text)
+		if len(result) == maxExamples {
+			break
 		}
 	}
 	return result
@@ -343,12 +391,14 @@ func validateClusterSummaries(ctx context.Context, groups []ClusterDraft, summar
 		return nil, errors.New("model changed the deterministic group count")
 	}
 	expected := make(map[string]map[string]struct{}, len(groups))
+	groupByID := make(map[string]ClusterDraft, len(groups))
 	for _, group := range groups {
 		members := make(map[string]struct{}, len(group.MemberIDs))
 		for _, member := range group.MemberIDs {
 			members[member] = struct{}{}
 		}
 		expected[group.ID] = members
+		groupByID[group.ID] = group
 	}
 	seenGroups := make(map[string]bool)
 	seenMembers := make(map[string]bool)
@@ -382,6 +432,7 @@ func validateClusterSummaries(ctx context.Context, groups []ClusterDraft, summar
 			Size:      len(members),
 			Label:     label,
 			FollowUp:  followUp,
+			Examples:  classroomExamples(groupByID[summary.GroupID].Texts),
 		})
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].ID < result[j].ID })

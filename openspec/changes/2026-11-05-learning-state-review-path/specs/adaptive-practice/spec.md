@@ -8,9 +8,15 @@
 
 #### Scenario: Start at medium and grade on server
 
-- **Given** 已认证学生选择有题目的知识点
+- **Given** 已认证学生选择至少有一题已验证 medium 难度题目的知识点
 - **When** 创建练习并提交答案文本
 - **Then** 首题难度为 `medium`，服务端根据隐藏标准答案产生判定并更新状态
+
+#### Scenario: Require a verified medium first question
+
+- **Given** 学生选择的知识点只有 easy 或 hard 题，没有已验证的 medium 题
+- **When** 学生创建练习
+- **Then** 返回明确的题库不可用错误，不静默以其他难度冒充首题
 
 #### Scenario: Increase and finish difficulty
 
@@ -23,6 +29,12 @@
 - **Given** 判题器识别概念错误或计算错误
 - **When** 选择下一题
 - **Then** 概念错误回退到配置中真实存在的前置知识点；没有前置时使用当前知识点 easy 题；计算错误保持同层
+
+#### Scenario: Explain a missing fallback difficulty
+
+- **Given** 概念错误后需要回到当前知识点的 easy 题，但题库没有已验证的 easy 题
+- **When** 服务端选择下一题
+- **Then** 选择当前知识点最接近的可用难度，并返回 `fallback_available_difficulty`，不得声称已经回退到 easy
 
 #### Scenario: Finish at question limit or quit
 

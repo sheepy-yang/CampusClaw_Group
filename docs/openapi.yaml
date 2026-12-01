@@ -987,6 +987,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /api/v1/review-paths/latest:
     get:
@@ -1073,6 +1074,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /api/v1/skills/socratic-tutor:
     post:
@@ -1100,6 +1102,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /api/v1/tutoring/sessions/{sessionID}:
     parameters:
@@ -1127,7 +1130,7 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/StartPracticeRequest" }
-      responses: { "201": { $ref: "#/components/responses/PracticeSession" }, "400": { $ref: "#/components/responses/BadRequest" }, "401": { $ref: "#/components/responses/Unauthorized" }, "403": { $ref: "#/components/responses/Forbidden" }, "404": { $ref: "#/components/responses/NotFound" }, "503": { $ref: "#/components/responses/Unavailable" } }
+      responses: { "201": { $ref: "#/components/responses/PracticeSession" }, "400": { $ref: "#/components/responses/BadRequest" }, "401": { $ref: "#/components/responses/Unauthorized" }, "403": { $ref: "#/components/responses/Forbidden" }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" }, "503": { $ref: "#/components/responses/Unavailable" } }
   /api/v1/skills/adaptive-practice/start:
     post:
       tags: [Tutoring]
@@ -1137,7 +1140,7 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/StartPracticeRequest" }
-      responses: { "201": { $ref: "#/components/responses/PracticeSession" }, "400": { $ref: "#/components/responses/BadRequest" }, "401": { $ref: "#/components/responses/Unauthorized" }, "403": { $ref: "#/components/responses/Forbidden" }, "404": { $ref: "#/components/responses/NotFound" }, "503": { $ref: "#/components/responses/Unavailable" } }
+      responses: { "201": { $ref: "#/components/responses/PracticeSession" }, "400": { $ref: "#/components/responses/BadRequest" }, "401": { $ref: "#/components/responses/Unauthorized" }, "403": { $ref: "#/components/responses/Forbidden" }, "404": { $ref: "#/components/responses/NotFound" }, "409": { $ref: "#/components/responses/Conflict" }, "503": { $ref: "#/components/responses/Unavailable" } }
   /api/v1/skills/adaptive-practice/submit:
     post:
       tags: [Tutoring]
@@ -1259,6 +1262,22 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/Unavailable" }
+  /api/v1/classroom/interactions/{sessionID}:
+    parameters:
+      - $ref: "#/components/parameters/SessionID"
+    get:
+      tags: [Classroom]
+      summary: Restore teacher-visible interaction status without exposing student answers
+      responses:
+        "200":
+          description: Interaction status and effective answer count
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassroomInteraction" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
   /api/v1/classroom/interactions/{sessionID}/close:
     parameters:
       - $ref: "#/components/parameters/SessionID"
@@ -1335,6 +1354,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
   /api/v1/mcp/tools:
@@ -1565,6 +1585,7 @@ components:
         stem: { type: string }
         type: { type: string }
         knowledgePoint: { type: string, maxLength: 100 }
+        prerequisite: { type: string, maxLength: 100, description: Optional prerequisite knowledge point used for adaptive-practice fallback. }
         difficulty: { type: string }
         answer: { type: string, writeOnly: true }
         explanation: { type: string, writeOnly: true }
@@ -1998,13 +2019,14 @@ components:
         updatedAt: { type: string, format: date-time }
     ClassroomInteraction:
       type: object
-      required: [id, classId, teacherId, prompt, status, createdAt, updatedAt]
+      required: [id, classId, teacherId, prompt, status, answerCount, createdAt, updatedAt]
       properties:
         id: { type: string }
         classId: { type: string }
         teacherId: { type: string }
         prompt: { type: string }
         status: { type: string, enum: [open, closed] }
+        answerCount: { type: integer, minimum: 0 }
         analysis: { $ref: "#/components/schemas/ClassroomAnalysis" }
         createdAt: { type: string, format: date-time }
         closedAt: { type: string, format: date-time }
@@ -2030,6 +2052,7 @@ components:
               size: { type: integer }
               label: { type: string }
               followUp: { type: string }
+              examples: { type: array, maxItems: 2, items: { type: string, maxLength: 121 } }
     MCPTool:
       type: object
       required: [name]

@@ -80,7 +80,7 @@ func TestRepositoryReloadsTutoringSessionsFromDurableContent(t *testing.T) {
 		t.Fatalf("reloaded practice=%#v ok=%v", got, ok)
 	}
 	if got, ok := reloaded.activeInteraction("class-demo"); !ok ||
-		got.Answers["stu-1"].Text != "回答" {
+		got.AnswerCount != 1 || got.Answers["stu-1"].Text != "回答" {
 		t.Fatalf("reloaded interaction=%#v ok=%v", got, ok)
 	}
 }

@@ -47,6 +47,7 @@ func RegisterTutoringRoutes(mux *http.ServeMux, dependencies TutoringDependencie
 
 	mux.HandleFunc("POST /api/v1/classroom/interactions", handler.auth(handler.createInteraction))
 	mux.HandleFunc("GET /api/v1/classroom/interactions/active", handler.auth(handler.activeInteraction))
+	mux.HandleFunc("GET /api/v1/classroom/interactions/{sessionID}", handler.auth(handler.interactionForTeacher))
 	mux.HandleFunc("POST /api/v1/classroom/interactions/{sessionID}/close", handler.auth(handler.closeInteraction))
 	mux.HandleFunc("GET /api/v1/classroom/interactions/{sessionID}/analysis", handler.auth(handler.classroomAnalysis))
 	mux.HandleFunc("POST /api/v1/skills/classroom-cluster/answer", handler.auth(handler.submitClassroomAnswer))
@@ -241,6 +242,14 @@ func (h *tutoringHTTPHandler) activeInteraction(w http.ResponseWriter, r *http.R
 	}
 	interaction, err := h.service.ActiveInteraction(r.Context(), principal)
 	h.writeResult(w, r, http.StatusOK, map[string]any{"interaction": interaction}, err)
+}
+
+func (h *tutoringHTTPHandler) interactionForTeacher(w http.ResponseWriter, r *http.Request, principal auth.Principal) {
+	if !h.requireService(w, r) {
+		return
+	}
+	interaction, err := h.service.InteractionForTeacher(r.Context(), principal, r.PathValue("sessionID"))
+	h.writeResult(w, r, http.StatusOK, interaction, err)
 }
 
 func (h *tutoringHTTPHandler) submitClassroomAnswer(w http.ResponseWriter, r *http.Request, principal auth.Principal) {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -38,14 +39,20 @@ func (d StoreToolDataSource) AssignmentScores(_ context.Context, classID, assign
 	if memory == nil {
 		memory = store.Default
 	}
-	memory.Lock()
-	assignment, exists := memory.Assignments[assignmentID]
-	if !exists || assignment.ClassID != classID {
-		memory.Unlock()
+	assignmentExists := false
+	for _, assignment := range memory.ListAssignments(classID) {
+		if assignment.ID == assignmentID && assignment.ClassID == classID {
+			assignmentExists = true
+			break
+		}
+	}
+	if !assignmentExists {
 		return nil, ErrScopedDataNotFound
 	}
 	var scores []float64
-	for _, submission := range memory.Submissions {
+	// ListSubmissions merges in-memory and durable records. Reading the map
+	// directly silently omitted submissions loaded from MySQL after restart.
+	for _, submission := range memory.ListSubmissions(classID, assignmentID) {
 		if submission.ClassID != classID || submission.AssignmentID != assignmentID || submission.Score == nil {
 			continue
 		}
@@ -54,12 +61,11 @@ func (d StoreToolDataSource) AssignmentScores(_ context.Context, classID, assign
 			score = score / submission.MaxScore * 100
 		}
 		if score < 0 || score > 100 {
-			memory.Unlock()
 			return nil, errors.New("stored assignment score is outside 0 to 100")
 		}
 		scores = append(scores, score)
 	}
-	memory.Unlock()
+	sort.Float64s(scores)
 	if len(scores) == 0 {
 		return nil, errors.New("assignment has no graded submissions")
 	}

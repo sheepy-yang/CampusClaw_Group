@@ -36,3 +36,7 @@ Run against the same deployed commit and keep the raw request/response or screen
 3. Query audit as teacher and verify actor, UTC time, action, object, result, skill, usage, duration, and request ID; student audit access must return 403.
 4. Run `make check`, `make check-security`, the container smoke path, and the load script.
 5. Store only authentic outputs under `reports/` and link the matching pull request, review, public deployment, and three user feedback records.
+
+## 个性化辅导与课堂互动专项验收
+
+四项辅导技能、会话恢复、课堂回答人数、MCP Teaching Tools 的接口路径与人工走查步骤见 [`docs/tutoring-verification.md`](./tutoring-verification.md)。专项验收结果仍需归档到 `reports/`，不得将未运行的命令标记为通过。

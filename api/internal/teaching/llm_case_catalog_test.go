@@ -33,24 +33,24 @@ type llmCase struct {
 }
 
 type llmCaseResult struct {
-	ID        string `json:"id"`
-	Skill     string `json:"skill"`
-	Title     string `json:"title"`
-	Category  string `json:"category"`
-	Action    string `json:"action"`
-	CallsLLM  bool   `json:"callsLLM"`
-	Priority  string `json:"priority"`
-	Tags      []string `json:"tags"`
-	Pass      bool   `json:"pass"`
-	Note      string `json:"note"`
-	Model     string `json:"model,omitempty"`
-	DurationMs int64 `json:"durationMs"`
-	Gateway   string `json:"gateway"`
-	Input     any    `json:"input"`
-	Expect    any    `json:"expect"`
-	Output    any    `json:"output"`
-	Checks    map[string]bool `json:"checks,omitempty"`
-	Error     string `json:"error,omitempty"`
+	ID         string          `json:"id"`
+	Skill      string          `json:"skill"`
+	Title      string          `json:"title"`
+	Category   string          `json:"category"`
+	Action     string          `json:"action"`
+	CallsLLM   bool            `json:"callsLLM"`
+	Priority   string          `json:"priority"`
+	Tags       []string        `json:"tags"`
+	Pass       bool            `json:"pass"`
+	Note       string          `json:"note"`
+	Model      string          `json:"model,omitempty"`
+	DurationMs int64           `json:"durationMs"`
+	Gateway    string          `json:"gateway"`
+	Input      any             `json:"input"`
+	Expect     any             `json:"expect"`
+	Output     any             `json:"output"`
+	Checks     map[string]bool `json:"checks,omitempty"`
+	Error      string          `json:"error,omitempty"`
 }
 
 // TestYangLLMCaseCatalog 读取 docs/yang-evaluation/llm-test-cases.jsonl，
@@ -58,7 +58,10 @@ type llmCaseResult struct {
 func TestYangLLMCaseCatalog(t *testing.T) {
 	_, thisFile, _, _ := runtime.Caller(0)
 	root := filepath.Clean(filepath.Join(filepath.Dir(thisFile), "..", "..", ".."))
-	loadDotEnvForTest(t, filepath.Join(root, ".env"))
+	realModel := os.Getenv("CAMPUSCLAW_REAL_LLM_TEST") == "1"
+	if realModel {
+		loadDotEnvForTest(t, filepath.Join(root, ".env"))
+	}
 	t.Setenv("MYSQL_DSN", "")
 	t.Setenv("REDIS_URL", "")
 	t.Setenv("REDIS_ADDR", "")
@@ -76,7 +79,10 @@ func TestYangLLMCaseCatalog(t *testing.T) {
 	store.Default = store.New()
 	t.Cleanup(func() { store.Default = original })
 
-	model := gateway.NewClient()
+	var model gateway.Client = &gateway.OfflineClient{Model: "offline-demo"}
+	if realModel {
+		model = gateway.NewClient()
+	}
 	gatewayMode := classifyGateway(model)
 	t.Logf("catalog=%d gateway=%s model=%s", len(cases), gatewayMode, os.Getenv("LLM_MODEL"))
 
@@ -117,6 +123,12 @@ func TestYangLLMCaseCatalog(t *testing.T) {
 
 	outDir := filepath.Join(root, "docs", "yang-evaluation")
 	_ = os.MkdirAll(outDir, 0o755)
+	if !realModel {
+		if failed > 0 {
+			t.Fatalf("%d catalog cases failed", failed)
+		}
+		return
+	}
 	resultsPath := filepath.Join(outDir, "llm-case-results.jsonl")
 	summaryPath := filepath.Join(outDir, "llm-case-results.md")
 	if err := writeLLMCaseResults(resultsPath, results); err != nil {

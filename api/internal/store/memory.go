@@ -86,6 +86,7 @@ type Question struct {
 	Stem           string           `json:"stem"`
 	Type           string           `json:"type"`
 	KnowledgePoint string           `json:"knowledgePoint"`
+	Prerequisite   string           `json:"prerequisite,omitempty"`
 	Difficulty     string           `json:"difficulty"`
 	Answer         string           `json:"answer,omitempty"`
 	Explanation    string           `json:"explanation,omitempty"`

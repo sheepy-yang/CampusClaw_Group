@@ -333,6 +333,19 @@ h4 { font-size: 0.95rem; margin: 12px 0 6px; }
 .notice.ok { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, white); color: var(--accent-hover); }
 .notice.warn { background: #fdf3e2; border-color: #f2d9a8; color: #8a5a12; }
 .notice.err { background: #fdeceb; border-color: #f3c1bc; color: var(--danger); }
+.progress-track {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 65%, white);
+}
+.progress-value {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
 
 .badge {
   display: inline-block;

@@ -14,7 +14,7 @@
 
 #### Scenario: No recent evidence
 
-- **Given** 当前学生没有有效近期证据
+- **Given** 当前学生没有有效近期证据（仅有 `completed` 或 `unknown` 活动不算有效掌握证据），且没有近期错题
 - **When** 学生生成复习路径
 - **Then** 返回 `skipped=true`，不调用模型、不创建计划，也不使用演示数据填充
 

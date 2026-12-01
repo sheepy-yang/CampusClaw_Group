@@ -5,6 +5,7 @@ import { ConfirmPublish, SkillPanel } from "../../components/SkillPanel";
 import { MCPToolsPage } from "../../components/MCPTools";
 import { DiagnosisPage, GradePage, ReplayPage, ReviewPage } from "./Evaluation";
 import { AssistantConfigPage, AssignmentBuilderPage, MaterialsPage } from "./Platform";
+import { ClassroomClusterPage } from "./ClassroomCluster";
 
 function SkillsSwitch() {
   const [skills, setSkills] = useState<Record<string, boolean>>({});
@@ -161,45 +162,6 @@ function VirtualClassroom() {
 }
 
 
-function Cluster() {
-  const [sessionId, setSessionId] = useState(() => localStorage.getItem("campusclaw_classroom_session") || "");
-  const [prompt, setPrompt] = useState("为什么初等行变换保持方程组解集不变？");
-  return (
-    <SkillPanel
-      title="课堂回答聚类"
-      description="&lt;5 人不调模型；最多 4 类；结果不计成绩。"
-      actionLabel={sessionId ? "关闭并分析" : "发起课堂互动"}
-      onRun={async () => {
-        if (!sessionId) {
-          const interaction = await api<{ id: string }>("/api/v1/classroom/interactions", {
-            method: "POST",
-            body: JSON.stringify({ prompt }),
-          });
-          setSessionId(interaction.id);
-          localStorage.setItem("campusclaw_classroom_session", interaction.id);
-          return interaction;
-        }
-        await api(`/api/v1/classroom/interactions/${sessionId}/close`, {
-          method: "POST",
-          body: "{}",
-        });
-        const analysis = await api("/api/v1/skills/classroom-cluster", {
-          method: "POST",
-          body: JSON.stringify({ sessionId }),
-        });
-        localStorage.removeItem("campusclaw_classroom_session");
-        setSessionId("");
-        return analysis;
-      }}
-    >
-      <label className="muted">互动问题
-        <textarea rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)} disabled={Boolean(sessionId)} />
-      </label>
-      {sessionId && <p className="notice info">互动编号：{sessionId}。请学生提交回答后再关闭并分析。</p>}
-    </SkillPanel>
-  );
-}
-
 function PreviewSheet() {
   const [contentId, setContentId] = useState("");
   const material = useMaterialSelection();
@@ -282,7 +244,7 @@ export function TeacherHome() {
           <Route path="review" element={<ReviewPage />} />
           <Route path="diagnosis" element={<DiagnosisPage />} />
           <Route path="replay" element={<ReplayPage />} />
-          <Route path="cluster" element={<Cluster />} />
+          <Route path="cluster" element={<ClassroomClusterPage />} />
           <Route path="skills" element={<SkillsSwitch />} />
           <Route path="mcp" element={<MCPToolsPage />} />
           <Route path="audit" element={<Audit />} />

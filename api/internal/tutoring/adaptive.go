@@ -30,8 +30,9 @@ func (s *Service) StartPractice(ctx context.Context, principal auth.Principal, k
 		question, ok = s.repository.selectPracticeQuestion(principal.ClassID, knowledgePoint, "medium", 0)
 	}
 	if !ok {
-		return PracticeSession{}, notFound()
+		return PracticeSession{}, newError(409, "PRACTICE_QUESTION_UNAVAILABLE", "this knowledge point has no verified medium-difficulty question yet", nil)
 	}
+	s.repository.importPublishedPracticePrerequisites(principal.ClassID, knowledgePoint)
 
 	now := s.now().UTC()
 	public := publicQuestion(question)
@@ -40,7 +41,7 @@ func (s *Service) StartPractice(ctx context.Context, principal auth.Principal, k
 		StudentID:       principal.UserID,
 		ClassID:         principal.ClassID,
 		KnowledgePoint:  knowledgePoint,
-		Difficulty:      "medium",
+		Difficulty:      question.Difficulty,
 		CurrentQuestion: question,
 		Question:        &public,
 		Submissions:     make(map[string]PracticeSubmission),
@@ -79,6 +80,7 @@ func (s *Service) SubmitPractice(ctx context.Context, principal auth.Principal, 
 	var result PracticeResult
 	var appendEvent bool
 	var eventKnowledgePoint string
+	var eventID string
 	_, err := s.repository.updatePractice(sessionID, func(session *PracticeSession) error {
 		if session.StudentID != principal.UserID || session.ClassID != principal.ClassID {
 			return notFound()
@@ -88,6 +90,17 @@ func (s *Service) SubmitPractice(ctx context.Context, principal auth.Principal, 
 				return conflict("submissionId was already used with different content")
 			}
 			result = clonePracticeResult(previous.Result)
+			if !previous.EventRecorded {
+				appendEvent = true
+				eventKnowledgePoint = previous.KnowledgePoint
+				if eventKnowledgePoint == "" {
+					eventKnowledgePoint = session.KnowledgePoint
+				}
+				eventID = previous.EventID
+				if eventID == "" {
+					eventID = practiceLearningEventID(session.ID, submissionID)
+				}
+			}
 			return nil
 		}
 		if session.Finished {
@@ -125,7 +138,7 @@ func (s *Service) SubmitPractice(ctx context.Context, principal auth.Principal, 
 			session.HardCorrect = 0
 			session.Difficulty = "easy"
 			prerequisite := strings.TrimSpace(session.CurrentQuestion.Prerequisite)
-			if prerequisite != "" && hasQuestionInBank(s.repository.practiceBank, session.ClassID, prerequisite, "easy") {
+			if prerequisite != "" && hasQuestionInBank(s.repository.practiceBank, session.ClassID, prerequisite) {
 				session.KnowledgePoint = prerequisite
 				transition = "prerequisite"
 			} else {
@@ -166,9 +179,23 @@ func (s *Service) SubmitPractice(ctx context.Context, principal auth.Principal, 
 			report := practiceReport(*session)
 			result.Summary = &report
 		} else {
-			next, ok := selectQuestionFromBank(s.repository.practiceBank, session.ClassID, session.KnowledgePoint, session.Difficulty, session.QuestionCount)
+			desiredDifficulty := session.Difficulty
+			next, ok := selectQuestionFromBank(s.repository.practiceBank, session.ClassID, session.KnowledgePoint, desiredDifficulty, session.QuestionCount)
 			if !ok {
 				return newError(500, "QUESTION_BANK_INVALID", "no validated next question is available", nil)
+			}
+			// If the bank lacks the requested next level, use the nearest available
+			// level and report the actual transition instead of claiming a level-up.
+			if transition == "level_up" && next.Difficulty != desiredDifficulty {
+				transition = "same_level_variation"
+			}
+			if transition == "fallback_easy" && next.Difficulty != "easy" {
+				transition = "fallback_available_difficulty"
+			}
+			if transition != session.Attempts[len(session.Attempts)-1].Transition {
+				// Keep the returned result, persisted submission and attempt history in sync.
+				session.Attempts[len(session.Attempts)-1].Transition = transition
+				result.Transition = transition
 			}
 			session.Difficulty = next.Difficulty
 			session.CurrentQuestion = next
@@ -177,10 +204,13 @@ func (s *Service) SubmitPractice(ctx context.Context, principal auth.Principal, 
 			result.Question = &public
 		}
 		session.Submissions[submissionID] = PracticeSubmission{
-			ID:         submissionID,
-			AnswerText: answerText,
-			Result:     clonePracticeResult(result),
+			ID:             submissionID,
+			AnswerText:     answerText,
+			KnowledgePoint: eventKnowledgePoint,
+			EventID:        practiceLearningEventID(session.ID, submissionID),
+			Result:         clonePracticeResult(result),
 		}
+		eventID = practiceLearningEventID(session.ID, submissionID)
 		appendEvent = true
 		return nil
 	})
@@ -192,8 +222,8 @@ func (s *Service) SubmitPractice(ctx context.Context, principal auth.Principal, 
 		if result.Outcome == "correct" {
 			eventOutcome = store.LearningOutcomeCorrect
 		}
-		s.repository.memory.AppendEvent(store.LearningEvent{
-			ID:        s.repository.newID("event"),
+		if err := s.repository.memory.AppendEvent(store.LearningEvent{
+			ID:        eventID,
 			StudentID: principal.UserID,
 			ClassID:   principal.ClassID,
 			Kind:      "adaptive_practice",
@@ -201,13 +231,22 @@ func (s *Service) SubmitPractice(ctx context.Context, principal auth.Principal, 
 			KP:        eventKnowledgePoint,
 			Outcome:   eventOutcome,
 			At:        s.now().UTC(),
-		})
+		}); err != nil {
+			return PracticeResult{}, persistenceUnavailable(err)
+		}
+		if err := s.repository.markPracticeEventRecorded(sessionID, submissionID); err != nil {
+			return PracticeResult{}, persistenceUnavailable(err)
+		}
 		s.log(ctx, principal, "tutoring.practice.submitted", map[string]any{
 			"sessionId": sessionID, "submissionId": submissionID,
 			"outcome": result.Outcome, "transition": result.Transition,
 		})
 	}
 	return result, nil
+}
+
+func practiceLearningEventID(sessionID, submissionID string) string {
+	return "practice-" + store.Digest(strings.TrimSpace(sessionID)+"\x00"+strings.TrimSpace(submissionID))
 }
 
 func (s *Service) QuitPractice(ctx context.Context, principal auth.Principal, sessionID, submissionID string) (PracticeResult, error) {
@@ -338,10 +377,10 @@ func nextDifficulty(current string) string {
 	}
 }
 
-func hasQuestionInBank(bank map[string]PracticeQuestion, classID, knowledgePoint, difficulty string) bool {
+func hasQuestionInBank(bank map[string]PracticeQuestion, classID, knowledgePoint string) bool {
 	for _, question := range bank {
 		if (question.ClassID == "" || question.ClassID == classID) &&
-			question.KnowledgePoint == knowledgePoint && question.Difficulty == difficulty {
+			question.KnowledgePoint == knowledgePoint {
 			return true
 		}
 	}
@@ -349,7 +388,18 @@ func hasQuestionInBank(bank map[string]PracticeQuestion, classID, knowledgePoint
 }
 
 func selectQuestionFromBank(bank map[string]PracticeQuestion, classID, knowledgePoint, difficulty string, offset int) (PracticeQuestion, bool) {
-	for _, candidateDifficulty := range []string{difficulty, "easy", "medium", "hard"} {
+	order := []string{difficulty}
+	switch difficulty {
+	case "easy":
+		order = append(order, "medium", "hard")
+	case "medium":
+		order = append(order, "easy", "hard")
+	case "hard":
+		order = append(order, "medium", "easy")
+	default:
+		order = []string{"medium", "easy", "hard"}
+	}
+	for _, candidateDifficulty := range order {
 		var candidates []PracticeQuestion
 		for _, question := range bank {
 			if (question.ClassID == "" || question.ClassID == classID) &&

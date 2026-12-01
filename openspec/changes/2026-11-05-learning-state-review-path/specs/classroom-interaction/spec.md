@@ -18,6 +18,12 @@
 - **When** 学生查询并提交安全的非空回答
 - **Then** 回答绑定服务端学生身份；同一学生再次提交时更新原回答而非增加人数
 
+#### Scenario: Restore interaction status without exposing answers
+
+- **Given** 教师已创建或关闭本班互动
+- **When** 教师刷新页面并查询该 session
+- **Then** 返回互动状态和有效回答人数，不返回学生原始回答；关闭后仍可重试未完成的分析
+
 #### Scenario: Missing interaction
 
 - **Given** session 不存在或当前班级没有开放互动
@@ -39,6 +45,12 @@
 - **Given** 互动至少有 5 份真实有效回答
 - **When** 教师触发聚类
 - **Then** 服务端先匿名化并形成最多 4 个组，模型只总结现有组，人数由后端按真实成员计算
+
+#### Scenario: Show anonymized representative answers
+
+- **Given** 服务端已完成匿名分组
+- **When** 教师查看聚类结果
+- **Then** 每组最多展示两条经过匿名化和长度限制的典型回答，帮助教师理解分组依据
 
 #### Scenario: Reject invented or duplicate members
 
