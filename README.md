@@ -352,7 +352,7 @@ curl -s -X POST http://127.0.0.1:18088/api/v1/auth/login \
 docker compose up -d mysql redis qdrant minio
 ```
 
-本机开发（需 Go 1.27.3+、Node 20+）：
+本机开发（需 Go 1.27.4+、Node 20+）：
 
 ```bash
 cd api && go run ./cmd/server
