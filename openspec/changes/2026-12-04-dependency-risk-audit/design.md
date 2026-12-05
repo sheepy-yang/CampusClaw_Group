@@ -1,0 +1,3 @@
+# Design
+
+Use `govulncheck -json` on the API module to distinguish module-only, imported-package, and called-symbol findings. Record affected modules, versions, fixed versions and available severity data. A compatible patch-level upgrade may be applied and must pass module verification and regression. The current Dockerfiles, CI and README already require Go 1.27.3 or newer; `api/go.mod` still declares Go 1.24.2. Fixed releases of the affected modules require at most Go 1.26, within the deployed baseline. Target only the six affected modules, use the earliest stable fixed versions where available, and rerun the full dependency, test and deployment gates. Record the new Go minimum explicitly. Do not introduce a major-version integration change.

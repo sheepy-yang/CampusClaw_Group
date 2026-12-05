@@ -10,10 +10,10 @@
 make load-smoke
 ```
 
-默认对健康检查和当前班级讲义列表发起 100 次请求、并发度 10，要求无失败且 p95 不超过 1500 ms。可按验收环境调整：
+默认对健康检查和当前班级讲义列表发起 100 次请求、并发度 10，要求 p95 不超过 1500 ms、失败率不超过 1%、吞吐量不低于 20 请求/秒。脚本输出请求总数、成功/失败数、失败率、实测时长、吞吐量和平均、p50、p95、p99、最大延迟；任一门禁未达标即返回非零。可按验收环境调整：
 
 ```bash
-python3 scripts/load-smoke.py --requests 500 --concurrency 20 --p95-ms 2000
+python scripts/load-smoke.py --requests 500 --concurrency 20 --p95-ms 2000 --max-failure-rate 0.01 --min-rps 20
 ```
 
 非演示环境通过 `LOAD_USERNAME`、`LOAD_PASSWORD` 和 `LOAD_BASE_URL` 注入测试账号及地址，禁止把密码写入文档或版本库。
@@ -24,7 +24,7 @@ python3 scripts/load-smoke.py --requests 500 --concurrency 20 --p95-ms 2000
 
 - 提交哈希与执行时间；
 - CPU、内存和依赖服务规格；
-- 请求数、并发度和 p95 门槛；
-- 成功数、失败数、平均/p95/最大延迟；
+- 请求数、并发度、延迟、失败率和吞吐量门槛；
+- 成功数、失败数、实测时长、吞吐量、平均/p50/p95/p99/最大延迟；
 - 失败请求对应的 `request_id` 与脱敏日志；
 - 结论及后续优化项。
