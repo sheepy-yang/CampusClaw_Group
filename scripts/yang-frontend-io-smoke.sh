@@ -7,23 +7,6 @@ OUT="${1:-docs/yang-evaluation/frontend-io-results.jsonl}"
 mkdir -p "$(dirname "$OUT")"
 : > "$OUT"
 
-log() {
-  local case_id="$1" page="$2" method="$3" path="$4" status="$5" note="$6" body="$7"
-  python3 - <<PY
-import json,sys
-print(json.dumps({
-  "case": "$case_id",
-  "page": "$page",
-  "method": "$method",
-  "path": "$path",
-  "status": int("$status"),
-  "note": """$note""",
-  "body": json.loads(sys.stdin.read() or "null"),
-}, ensure_ascii=False))
-PY
-  <<<"$body" >>"$OUT" 2>/dev/null || true
-}
-
 req() {
   local method="$1" path="$2" token="${3:-}" data="${4:-}" extra_hdr="${5:-}"
   local args=(-sS -w "\n%{http_code}" -X "$method" "$BASE$path")
@@ -44,27 +27,32 @@ record() {
   out="$(req "$method" "$path" "$token" "$data" "$extra")"
   code="$(printf '%s\n' "$out" | head -n1)"
   body="$(printf '%s\n' "$out" | tail -n +2)"
-  python3 - <<PY >>"$OUT"
-import json
+  CASE_ID="$case_id" PAGE="$page" METHOD="$method" PATH_VALUE="$path" HTTP_CODE="$code" NOTE="$note" REQUEST_BODY="$data" RESPONSE_BODY="$body" python3 - <<'PY' >>"$OUT"
+import json, os
+def sanitize(value):
+  if isinstance(value, dict):
+    return {key: ("[REDACTED]" if key.lower() in {"token", "password", "authorization", "cookie", "api_key", "secret"} else sanitize(item)) for key, item in value.items()}
+  if isinstance(value, list):
+    return [sanitize(item) for item in value]
+  return value
 obj = {
-  "case": "$case_id",
-  "page": "$page",
-  "method": "$method",
-  "path": "$path",
-  "status": int("$code"),
-  "note": """$note""",
-  "request": json.loads("""${data:-null}""" if """${data:-}""" else "null") if False else None,
+  "case": os.environ["CASE_ID"],
+  "page": os.environ["PAGE"],
+  "method": os.environ["METHOD"],
+  "path": os.environ["PATH_VALUE"],
+  "status": int(os.environ["HTTP_CODE"]),
+  "note": os.environ["NOTE"],
 }
-req = '''${data}'''
-obj["request"] = json.loads(req) if req.strip() else None
+req = os.environ["REQUEST_BODY"]
+obj["request"] = sanitize(json.loads(req) if req.strip() else None)
 try:
-  obj["response"] = json.loads('''${body}''')
+  obj["response"] = sanitize(json.loads(os.environ["RESPONSE_BODY"]))
 except Exception:
-  obj["response"] = '''${body}'''
+  obj["response"] = "[REDACTED: non-JSON response]"
 print(json.dumps(obj, ensure_ascii=False))
 PY
   echo "[$code] $method $path  ($case_id)"
-  printf '%s\n' "$body" | head -c 240; echo; echo "----"
+  tail -n 1 "$OUT" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin).get("response"),ensure_ascii=False)[:240])' 2>/dev/null || echo '[REDACTED: unavailable response]'
   RESULT_CODE="$code"
   RESULT_BODY="$body"
 }

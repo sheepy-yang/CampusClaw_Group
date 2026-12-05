@@ -5,21 +5,21 @@
 - 通过：24
 - 失败：0
 - 原始证据：`docs/yang-evaluation/frontend-io-results.jsonl`
-- 生成时间：2026-12-01T14:21:02Z
+- 生成时间：2026-12-04T16:03:54Z
 
 ## 首页登录
 
 | 用例 | 方法 | 路径 | HTTP | 结果 | 输入摘要 | 输出摘要 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `login-teacher` | POST | `/api/v1/auth/login` | **200** | 通过 | username=teacher | {"token":"bxoNj_PJdkQzcoc8HwQE6cTVCtA8aw6sHb1UqGhmLPQ.psh15HHqgwUtQ3vvaF1bWpW_Bj3Ba5UwrMahyv0_CSU","user":{"classId":"cl… |
-| `login-student` | POST | `/api/v1/auth/login` | **200** | 通过 | username=student | {"token":"5DSRHtC0Q5_AqZvWGxkC0Ouq3LmJj9b59z343kxmyGY.vwrmjwP2GduTaKBulqQvhZ6L1BafWzn51-PRLc0reJA","user":{"classId":"cl… |
-| `login-student2` | POST | `/api/v1/auth/login` | **200** | 通过 | username=student2 | {"token":"981YU7lB8lVxBNhcceiYrSyvUmpToGrR0xAgOyxX7DY.hAZ-Xk5aph6qZNnPDh6UIkTPeV2LmKPihFnCcPk03MU","user":{"classId":"cl… |
+| `login-teacher` | POST | `/api/v1/auth/login` | **200** | 通过 | username=teacher | {"token":"[REDACTED]","user":{"classId":"class-demo","name":"张老师","role":"teacher","userId":"tea-1"}} |
+| `login-student` | POST | `/api/v1/auth/login` | **200** | 通过 | username=student | {"token":"[REDACTED]","user":{"classId":"class-demo","name":"李同学","role":"student","userId":"stu-1"}} |
+| `login-student2` | POST | `/api/v1/auth/login` | **200** | 通过 | username=student2 | {"token":"[REDACTED]","user":{"classId":"class-demo","name":"王同学","role":"student","userId":"stu-2"}} |
 
 ## 学生·主观题提交
 
 | 用例 | 方法 | 路径 | HTTP | 结果 | 输入摘要 | 输出摘要 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `list-assignments` | GET | `/api/v1/classes/class-demo/assignments` | **200** | 通过 |  | null |
+| `list-assignments` | GET | `/api/v1/classes/class-demo/assignments` | **200** | 通过 |  | {} |
 | `grade-enqueue` | POST | `/api/v1/skills/multimodal-grade` | **202** | 通过 | assignmentId=asg-http-1 | submissionId=sub-beb39fec70abe001, studentId=stu-1, status=awaiting_transcription_confirm |
 | `grade-poll` | GET | `/api/v1/skills/multimodal-grade/sub-beb39fec70abe001` | **200** | 通过 |  | assignmentId=asg-http-1, studentId=stu-1, status=awaiting_transcription_confirm |
 | `grade-isolation` | GET | `/api/v1/skills/multimodal-grade/sub-beb39fec70abe001` | **404** | 通过 |  | code=NOT_FOUND, message=not found |
@@ -34,7 +34,7 @@
 
 | 用例 | 方法 | 路径 | HTTP | 结果 | 输入摘要 | 输出摘要 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `teacher-list` | GET | `/api/v1/skills/multimodal-grade?assignmentId=asg-http-1` | **200** | 通过 |  | null |
+| `teacher-list` | GET | `/api/v1/skills/multimodal-grade?assignmentId=asg-http-1` | **200** | 通过 |  | {} |
 | `teacher-override` | POST | `/api/v1/skills/multimodal-grade/override` | **200** | 通过 | score=8.5, resultId=sub-beb39fec70abe001 | submissionId=sub-beb39fec70abe001, studentId=stu-1, authoritative=teacher, after=8.5 |
 
 ## 教师·班级讲评
@@ -48,26 +48,26 @@
 
 | 用例 | 方法 | 路径 | HTTP | 结果 | 输入摘要 | 输出摘要 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `diagnosis-run` | POST | `/api/v1/skills/diagnosis` | **200** | 通过 | studentId=stu-1 | studentId=stu-1, status=generating, contentId=diagnosis-c5c2e34e7410d4f1, intercepted=false, studentVisible=false |
-| `diagnosis-get` | GET | `/api/v1/contents/diagnosis-c5c2e34e7410d4f1` | **200** | 通过 |  | status=pending |
-| `diagnosis-release` | POST | `/api/v1/skills/diagnosis/diagnosis-c5c2e34e7410d4f1/release` | **200** | 通过 |  | studentId=stu-1, status=published, contentId=diagnosis-c5c2e34e7410d4f1, studentVisible=true |
+| `diagnosis-run` | POST | `/api/v1/skills/diagnosis` | **200** | 通过 | studentId=stu-1 | studentId=stu-1, status=generating, contentId=diagnosis-3ff6516089e7e9cf, intercepted=false, studentVisible=false |
+| `diagnosis-get` | GET | `/api/v1/contents/diagnosis-3ff6516089e7e9cf` | **200** | 通过 |  | status=pending |
+| `diagnosis-release` | POST | `/api/v1/skills/diagnosis/diagnosis-3ff6516089e7e9cf/release` | **200** | 通过 |  | studentId=stu-1, status=published, contentId=diagnosis-3ff6516089e7e9cf, studentVisible=true |
 
 ## 学生·作答回看
 
 | 用例 | 方法 | 路径 | HTTP | 结果 | 输入摘要 | 输出摘要 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `snapshot-manual` | POST | `/api/v1/skills/answer-replay/snapshot` | **200** | 通过 | trigger=manual | attemptId=attempt-142102-7, studentId=stu-1, trigger=manual |
-| `snapshot-interval` | POST | `/api/v1/skills/answer-replay/snapshot` | **200** | 通过 | attemptId=attempt-142102-7, trigger=interval | attemptId=attempt-142102-7, studentId=stu-1, trigger=interval |
-| `snapshot-keydown` | POST | `/api/v1/skills/answer-replay/snapshot` | **400** | 通过 | attemptId=attempt-142102-7, trigger=keydown | code=BAD_REQUEST, message=invalid evaluation argument: only interval|manual allowed (no keylogging) |
-| `timeline-student` | GET | `/api/v1/skills/answer-replay/attempt-142102-7/timeline` | **200** | 通过 |  | attemptId=attempt-142102-7, studentId=stu-1 |
-| `timeline-peer` | GET | `/api/v1/skills/answer-replay/attempt-142102-7/timeline` | **404** | 通过 |  | code=NOT_FOUND, message=not found |
+| `snapshot-manual` | POST | `/api/v1/skills/answer-replay/snapshot` | **200** | 通过 | trigger=manual | attemptId=attempt-000354-7, studentId=stu-1, trigger=manual |
+| `snapshot-interval` | POST | `/api/v1/skills/answer-replay/snapshot` | **200** | 通过 | attemptId=attempt-000354-7, trigger=interval | attemptId=attempt-000354-7, studentId=stu-1, trigger=interval |
+| `snapshot-keydown` | POST | `/api/v1/skills/answer-replay/snapshot` | **400** | 通过 | attemptId=attempt-000354-7, trigger=keydown | code=BAD_REQUEST, message=invalid evaluation argument: only interval|manual allowed (no keylogging) |
+| `timeline-student` | GET | `/api/v1/skills/answer-replay/attempt-000354-7/timeline` | **200** | 通过 |  | attemptId=attempt-000354-7, studentId=stu-1 |
+| `timeline-peer` | GET | `/api/v1/skills/answer-replay/attempt-000354-7/timeline` | **404** | 通过 |  | code=NOT_FOUND, message=not found |
 
 ## 教师·作答回放
 
 | 用例 | 方法 | 路径 | HTTP | 结果 | 输入摘要 | 输出摘要 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `snapshot-teacher-forbidden` | POST | `/api/v1/skills/answer-replay/snapshot` | **403** | 通过 | trigger=manual | code=FORBIDDEN, message=forbidden |
-| `timeline-teacher` | GET | `/api/v1/skills/answer-replay/attempt-142102-7/timeline` | **200** | 通过 |  | attemptId=attempt-142102-7, studentId=stu-1 |
-| `similarity-teacher` | GET | `/api/v1/skills/answer-replay/attempt-142102-7/similarity` | **200** | 通过 |  | attemptId=attempt-142102-7, studentId=stu-1, status=queued, verdict=<nil> |
-| `similarity-student` | GET | `/api/v1/skills/answer-replay/attempt-142102-7/similarity` | **403** | 通过 |  | code=FORBIDDEN, message=forbidden |
+| `timeline-teacher` | GET | `/api/v1/skills/answer-replay/attempt-000354-7/timeline` | **200** | 通过 |  | attemptId=attempt-000354-7, studentId=stu-1 |
+| `similarity-teacher` | GET | `/api/v1/skills/answer-replay/attempt-000354-7/similarity` | **200** | 通过 |  | attemptId=attempt-000354-7, studentId=stu-1, status=queued, verdict=<nil> |
+| `similarity-student` | GET | `/api/v1/skills/answer-replay/attempt-000354-7/similarity` | **403** | 通过 |  | code=FORBIDDEN, message=forbidden |
 

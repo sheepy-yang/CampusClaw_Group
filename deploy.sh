@@ -58,9 +58,10 @@ case "$cmd" in
     APP_PORT="$(grep -E '^APP_PORT=' .env | cut -d= -f2-)"
     echo "==> 冒烟检查"
     curl -sf "http://127.0.0.1:${APP_PORT}/health" && echo
-    curl -sf -X POST "http://127.0.0.1:${APP_PORT}/api/v1/auth/login" \
+    curl -sf -o /dev/null -X POST "http://127.0.0.1:${APP_PORT}/api/v1/auth/login" \
       -H 'Content-Type: application/json' \
-      -d '{"username":"teacher","password":"demo123"}' && echo
+      -d '{"username":"teacher","password":"demo123"}'
+    echo "login ok"
     echo "smoke ok"
     ;;
   *)

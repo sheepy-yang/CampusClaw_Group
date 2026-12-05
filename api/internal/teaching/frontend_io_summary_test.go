@@ -81,10 +81,10 @@ func TestFrontendIOSummary(t *testing.T) {
 		}
 		rows = append(rows, row{
 			Case: caseID, Page: page, Method: method, Path: path, Status: response.Code,
-			Note: note, Request: body, Response: payload, Pass: pass,
+			Note: note, Request: redactEvidence(body), Response: redactEvidence(payload), Pass: pass,
 		})
 		if !pass {
-			t.Errorf("%s failed status=%d body=%s", caseID, response.Code, response.Body.String())
+			t.Errorf("%s failed status=%d response=%s", caseID, response.Code, summarizeAny(redactEvidence(payload)))
 		}
 		return payload
 	}
@@ -281,4 +281,28 @@ func summarizeAny(v any) string {
 		return s
 	}
 	return strings.Join(parts, ", ")
+}
+
+func redactEvidence(v any) any {
+	switch value := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(value))
+		for key, item := range value {
+			switch strings.ToLower(key) {
+			case "token", "password", "authorization", "cookie", "api_key", "secret":
+				out[key] = "[REDACTED]"
+			default:
+				out[key] = redactEvidence(item)
+			}
+		}
+		return out
+	case []any:
+		out := make([]any, len(value))
+		for i, item := range value {
+			out[i] = redactEvidence(item)
+		}
+		return out
+	default:
+		return v
+	}
 }
