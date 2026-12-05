@@ -11,6 +11,8 @@ make check
 make check-security
 ```
 
+`make check-security` runs the secret scan, API security package tests, API and MCP vulnerability checks, MCP tests, and the web dependency audit. For the scanner regression and evidence redaction checks, run `bash scripts/test-check-secrets.sh` and `python scripts/test_evidence_redaction.py`. Record failures as failures; the scanner prints matching file names only.
+
 Save the complete terminal output under `reports/automated/` with the commit SHA and UTC timestamp in the filename.
 
 ## Performance

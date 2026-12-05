@@ -1,6 +1,9 @@
-.PHONY: check check-security verify openspec openapi test web e2e load-smoke compose-check up down logs smoke env help
+.PHONY: check check-env check-db check-format check-coverage check-security verify openspec openapi test web e2e load-smoke compose-check up down logs smoke env help
 
-CHANGE_IDS := 2026-10-28-bootstrap-project-skeleton yang-evaluation-core 2026-11-05-learning-state-review-path 2026-11-06-campusclaw-core-paths 2026-11-06-content-production-classroom
+CHANGE_IDS := 2026-10-28-bootstrap-project-skeleton yang-evaluation-core 2026-11-05-learning-state-review-path 2026-11-06-campusclaw-core-paths 2026-11-06-content-production-classroom \
+  2026-12-04-secret-scan-evidence 2026-12-04-test-model-isolation 2026-12-04-env-initialization 2026-12-04-review-path-offline-output \
+  2026-12-04-mysql-rollback-verification 2026-12-04-coverage-gate 2026-12-04-performance-gate 2026-12-04-database-check 2026-12-04-ci-format-gate 2026-12-04-empty-vector-collection-search 2026-12-04-seed-material-integrity 2026-12-04-review-path-invalid-retry 2026-12-04-content-citation-prompt 2026-12-04-dependency-risk-audit
+PYTHON ?= python
 
 help:
 	@echo "make verify  - OpenSpec + 测试 + 前端构建 + Compose 校验"
@@ -13,7 +16,20 @@ help:
 	@echo "make load-smoke - 对已启动环境执行有界并发冒烟压测"
 	@echo "make env     - 从 .env.example 生成本地 .env（含演示默认值）"
 
-check: verify
+check: verify check-env check-format check-coverage
+
+check-env:
+	bash ./scripts/test-fill-env-defaults.sh
+
+check-format:
+	@files=$$(gofmt -l api mcp-teaching-tools); if test -n "$$files"; then echo "Go files need gofmt:"; echo "$$files"; exit 1; fi
+
+check-coverage:
+	$(PYTHON) scripts/check_coverage.py
+
+check-db:
+	@test -n "$(TEST_MYSQL_DSN)" && test -n "$(TEST_MYSQL_SCHEMA_DSN)" || (echo "isolated MySQL test DSNs are required" && exit 1)
+	cd api && go test ./internal/store -run '^TestMySQL' -count=1 -v
 
 check-security:
 	bash ./scripts/check-secrets.sh
@@ -23,7 +39,7 @@ check-security:
 	cd mcp-teaching-tools && go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
 	npm --prefix web audit --audit-level=high
 
-verify: openspec openapi test web compose-check
+verify: env openspec openapi test web compose-check
 
 openspec:
 	@for change in $(CHANGE_IDS); do \
@@ -48,7 +64,7 @@ e2e:
 	npm --prefix web run e2e
 
 load-smoke:
-	python3 scripts/load-smoke.py
+	$(PYTHON) scripts/load-smoke.py
 
 compose-check:
 	docker compose config --quiet
@@ -67,4 +83,4 @@ logs:
 	docker compose logs --no-log-prefix api mcp worker nginx
 
 smoke:
-	./deploy.sh smoke
+	bash ./deploy.sh smoke
