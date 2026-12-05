@@ -3,6 +3,7 @@ package vectorstore
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -81,4 +82,28 @@ func TestQdrantUpsertAndClassScopedSearch(t *testing.T) {
 func mustJSON(value any) []byte {
 	encoded, _ := json.Marshal(value)
 	return encoded
+}
+
+func TestQdrantSearchDistinguishesMissingCollectionFromBrokenSearch(t *testing.T) {
+	for _, collectionExists := range []bool{false, true} {
+		t.Run(fmt.Sprintf("exists=%t", collectionExists), func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodGet && r.URL.Path == "/collections/course" && collectionExists {
+					_ = json.NewEncoder(w).Encode(map[string]any{"result": map[string]any{"status": "green"}})
+					return
+				}
+				http.NotFound(w, r)
+			}))
+			defer server.Close()
+			client := &Qdrant{baseURL: server.URL, collection: "course", client: server.Client()}
+			hits, err := client.Search(context.Background(), "class-a", []float32{1, 0, 0}, 5)
+			if collectionExists {
+				if err == nil {
+					t.Fatal("existing collection search failure was hidden")
+				}
+			} else if err != nil || len(hits) != 0 {
+				t.Fatalf("absent collection hits=%#v err=%v", hits, err)
+			}
+		})
+	}
 }

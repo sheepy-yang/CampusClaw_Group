@@ -34,7 +34,7 @@ func (a *GatewayContentAgent) Produce(ctx context.Context, request ProductionReq
 		Messages: []gateway.ChatMessage{
 			{
 				Role:    "system",
-				Content: "你是课程内容生成器。只能使用给定证据，不得创造引用。仅输出一个 JSON 对象；引用字段必须逐字复制证据的 sourceId、sourceVersion、chunkId、characterStart、characterEnd、contentHash 和 text（作为 snippet）。",
+				Content: "你是课程内容生成器。只能使用给定证据，不得创造引用。仅输出一个 JSON 对象；每个引用必须从 allowedCitations 数组复制完整对象，不得省略 snippet 或改写任何字段。知识点 text、预习卡 summary 必须逐字等于对应引用的 snippet；选择题 answer 字段必须是选项字母 A/B/C/D，选中选项必须逐字等于引用的 snippet；非选择题答案必须能由该片段直接支持。",
 			},
 			{Role: "user", Content: productionPrompt(request)},
 		},
@@ -76,28 +76,36 @@ func (a *GatewayContentAgent) Produce(ctx context.Context, request ProductionReq
 }
 
 func productionPrompt(request ProductionRequest) string {
+	citationSchema := `{"sourceId":"...","sourceVersion":"...","chunkId":"...","characterStart":0,"characterEnd":0,"contentHash":"...","snippet":"证据原文"}`
 	schema := ""
 	switch request.Skill {
 	case SkillCourseCards:
-		schema = `{"title":"...","cards":[{"id":"...","title":"...","summary":"必须是证据原文","citation":{完整引用}}]}`
+		schema = `{"title":"...","cards":[{"id":"...","title":"...","summary":"必须逐字等于引用的 snippet","citation":` + citationSchema + `}]}`
 	case SkillExercises:
-		schema = `{"title":"...","questions":[{"id":"...","type":"choice|fill|short_answer","difficulty":"...","stem":"...","options":[],"answer":"...","explanation":"...","citations":[{完整引用}]}]}`
+		schema = `{"title":"...","questions":[{"id":"...","type":"choice|fill|short_answer","difficulty":"...","stem":"...","options":[],"answer":"...","explanation":"...","citations":[` + citationSchema + `]}]}`
 	case SkillLessonPlan:
-		schema = `{"title":"...","durationMinutes":整数,"objectives":["..."],"keyPoints":[{"text":"必须是证据原文","citation":{完整引用}}],"phases":[{"name":"...","minutes":正整数,"activities":["..."]}]}`
+		schema = `{"title":"...","durationMinutes":整数,"objectives":["..."],"keyPoints":[{"text":"必须逐字等于引用的 snippet","citation":` + citationSchema + `}],"phases":[{"name":"...","minutes":正整数,"activities":["..."]}]}`
+	}
+	allowedCitations := citationMaps(request.Sources)
+	groundingRules := []string{"引用必须从 allowedCitations 复制完整对象，不得省略 snippet。"}
+	if request.Skill == SkillExercises {
+		groundingRules = append(groundingRules, "选择题 answer 字段必须是选项字母 A/B/C/D；选中选项必须逐字等于引用的 snippet；短答题答案必须逐字等于引用的 snippet；填空题用答案填入空格后必须逐字还原引用的 snippet。")
 	}
 	encoded, _ := json.Marshal(struct {
-		Skill           ProductionSkill   `json:"skill"`
-		Topic           string            `json:"topic"`
-		Count           int               `json:"count,omitempty"`
-		ExerciseTypes   []string          `json:"exerciseTypes,omitempty"`
-		Difficulty      string            `json:"difficulty,omitempty"`
-		DurationMinutes int               `json:"durationMinutes,omitempty"`
-		Objectives      []string          `json:"objectives,omitempty"`
-		Evidence        []GroundingSource `json:"evidence"`
-		Schema          string            `json:"requiredSchema"`
+		Skill            ProductionSkill   `json:"skill"`
+		Topic            string            `json:"topic"`
+		Count            int               `json:"count,omitempty"`
+		ExerciseTypes    []string          `json:"exerciseTypes,omitempty"`
+		Difficulty       string            `json:"difficulty,omitempty"`
+		DurationMinutes  int               `json:"durationMinutes,omitempty"`
+		Objectives       []string          `json:"objectives,omitempty"`
+		Evidence         []GroundingSource `json:"evidence"`
+		AllowedCitations []map[string]any  `json:"allowedCitations"`
+		GroundingRules   []string          `json:"groundingRules"`
+		Schema           string            `json:"requiredSchema"`
 	}{
 		request.Skill, request.Topic, request.Count, request.ExerciseTypes, request.Difficulty,
-		request.DurationMinutes, request.Objectives, request.Sources, schema,
+		request.DurationMinutes, request.Objectives, request.Sources, allowedCitations, groundingRules, schema,
 	})
 	return string(encoded)
 }

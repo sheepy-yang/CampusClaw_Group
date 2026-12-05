@@ -17,6 +17,20 @@ func TestProductionStoreDoesNotInjectDemoEvidence(t *testing.T) {
 	}
 }
 
+func TestSeedMaterialChunksHaveSourceRanges(t *testing.T) {
+	t.Setenv("APP_ENV", "test")
+	memory := New()
+	for _, classID := range []string{"class-demo", "class-other"} {
+		for _, material := range memory.MaterialsByClass(classID) {
+			for _, chunk := range material.Chunks {
+				if !strings.Contains(material.Content, chunk.Text) {
+					t.Fatalf("seed chunk %s is absent from material %s", chunk.ID, material.ID)
+				}
+			}
+		}
+	}
+}
+
 func TestNormalizeLearningOutcome(t *testing.T) {
 	tests := []struct {
 		name string
