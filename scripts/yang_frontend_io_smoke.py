@@ -19,6 +19,21 @@ OUT_JSONL = ROOT / "docs" / "yang-evaluation" / "frontend-io-results.jsonl"
 OUT_MD = ROOT / "docs" / "yang-evaluation" / "frontend-io-results.md"
 
 
+def sanitize(value):
+    if isinstance(value, dict):
+        return {
+            key: "[REDACTED]" if key.lower() in {"token", "password", "authorization", "cookie", "api_key", "secret"} else sanitize(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [sanitize(item) for item in value]
+    return value
+
+
+def evidence_expectation(expect):
+    return "custom predicate" if callable(expect) else expect
+
+
 def call(method: str, path: str, token: str | None = None, body: dict | None = None, headers: dict | None = None):
     data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
     req = urllib.request.Request(BASE + path, data=data, method=method)
@@ -63,8 +78,8 @@ def brief(resp) -> str:
     ):
         if key in resp:
             value = resp[key]
-            if key == "token" and isinstance(value, str):
-                value = value[:12] + "…"
+            if key == "token":
+                value = "[REDACTED]"
             parts.append(f"{key}={value!r}")
     return ", ".join(parts) if parts else json.dumps(resp, ensure_ascii=False)[:160]
 
@@ -81,9 +96,9 @@ def main() -> int:
             "path": path,
             "status": status,
             "note": note,
-            "expect": expect,
-            "request": body,
-            "response": resp,
+            "expect": evidence_expectation(expect),
+            "request": sanitize(body),
+            "response": sanitize(resp),
             "pass": None,
         }
         if expect is None:
@@ -95,7 +110,7 @@ def main() -> int:
         rows.append(row)
         mark = "PASS" if row["pass"] else "FAIL"
         print(f"[{mark}] {status} {method} {path}  ({case})")
-        print("  ", brief(resp))
+        print("  ", brief(sanitize(resp)))
         return status, resp
 
     # 首页登录

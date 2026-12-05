@@ -1,12 +1,12 @@
 # 杨瑾文模块 · 调大模型后的结果汇总
 
 - 生成方式：`go test ./internal/teaching -run TestYangLLMOutputSummary`
-- 网关模式：`http-gateway`（由 `.env` 中 LLM_* / EMBEDDING_* 决定；无完整密钥时为 offline-demo）
+- 网关模式：`offline-demo`（普通测试使用 offline-demo；设置 `CAMPUSCLAW_REAL_LLM_TEST=1` 才读取 `.env` 中的模型配置）
 - 用例数：6（其中实际调 Chat：3）
 - 通过：6
 - 失败：0
 - 原始证据：`docs/yang-evaluation/llm-output-results.jsonl`
-- 生成时间：2026-12-01T14:21:15Z
+- 生成时间：2026-12-04T16:03:54Z
 
 > 说明：班级讲评、图片转写会调用模型网关；客观/主观建议分、诊断落库、相似证据按规约为规则或证据绑定，**不**调用大模型。诊断另附一条直接 Chat 对照。
 
@@ -15,7 +15,7 @@
 ### `process-with-gateway` · 调模型 · 通过
 
 - 说明：讲评 JSON 已落库
-- 模型：`course-chat`
+- 模型：`offline-demo`
 
 **输入**
 
@@ -28,7 +28,7 @@
     "增广矩阵漏变右端",
     "秩概念混淆"
   ],
-  "gateway": "http-gateway"
+  "gateway": "offline-demo"
 }
 ```
 
@@ -45,21 +45,23 @@
     "秩概念混淆"
   ],
   "commonCauses": [
-    "行变换不完整",
     "秩概念混淆",
+    "行变换不完整",
     "增广矩阵漏变右端"
   ],
   "examples": [
-    "匹配错因的典型例题"
+    "围绕上述匿名错因设计对比例题"
   ],
-  "generationMode": "model",
+  "generationMode": "offline_demo",
   "inputCount": 5,
-  "model": "course-chat",
+  "model": "offline-demo",
   "outline": [
-    "围绕高频错因进行针对性讲解"
+    "匿名证据 2 条：秩概念混淆",
+    "匿名证据 2 条：行变换不完整",
+    "匿名证据 1 条：增广矩阵漏变右端"
   ],
   "remedial": [
-    "对应错因的补救练习"
+    "围绕上述匿名错因设计不计成绩的补救题"
   ],
   "teacherOnly": true
 }
@@ -69,15 +71,15 @@
 
 ### `image-transcription-chat` · 调模型 · 通过
 
-- 说明：模型转写原始输出（text-fallback）
-- 模型：`course-chat`
+- 说明：当前为 offline-demo（未配置完整 LLM 网关时的确定性合成）
+- 模型：`offline-demo`
 
 **输入**
 
 ```json
 {
-  "gateway": "http-gateway",
-  "mode": "text-fallback",
+  "gateway": "offline-demo",
+  "mode": "multimodal",
   "system": "手写作答转写器"
 }
 ```
@@ -86,13 +88,22 @@
 
 ```json
 {
-  "mode": "text-fallback",
+  "mode": "multimodal",
   "raw": {
-    "confidence": 1,
-    "text": "步骤1：写出增广矩阵\n步骤2：交换第1、2行\n步骤3：回代得 x=1（计算有误）"
+    "confidence": 0.72,
+    "errorCause": "计算失误",
+    "firstError": "步骤3",
+    "maxScore": 10,
+    "steps": [
+      "写出增广矩阵",
+      "交换行",
+      "回代"
+    ],
+    "suggestedScore": 6,
+    "transcription": "步骤1: 写出增广矩阵\n步骤2: 交换第1、2行\n步骤3: 回代得 x=1（此处计算失误）"
   },
-  "text": "{\"text\":\"步骤1：写出增广矩阵\\n步骤2：交换第1、2行\\n步骤3：回代得 x=1（计算有误）\",\"confidence\":1.0}",
-  "tokens": 363
+  "text": "{\"confidence\":0.72,\"errorCause\":\"计算失误\",\"firstError\":\"步骤3\",\"maxScore\":10,\"steps\":[\"写出增广矩阵\",\"交换行\",\"回代\"],\"suggestedScore\":6,\"transcription\":\"步骤1: 写出增广矩阵\\n步骤2: 交换第1、2行\\n步骤3: 回代得 x=1（此处计算失误）\"}",
+  "tokens": 76
 }
 ```
 
@@ -171,7 +182,7 @@
 {
   "evidenceEvents": [
     {
-      "at": "2026-11-28T14:21:02.134784171Z",
+      "at": "2026-12-01T16:03:54.3745936Z",
       "id": "ev-1",
       "kind": "assignment",
       "kp": "高斯消元",
@@ -179,7 +190,7 @@
       "summary": "作业#1 行交换后未同步右端"
     },
     {
-      "at": "2026-11-29T14:21:02.134784171Z",
+      "at": "2026-12-02T16:03:54.3745936Z",
       "id": "ev-2",
       "kind": "practice",
       "kp": "矩阵秩",
@@ -187,7 +198,7 @@
       "summary": "练习#2 混淆两种秩"
     },
     {
-      "at": "2026-11-30T14:21:02.134784171Z",
+      "at": "2026-12-03T16:03:54.3745936Z",
       "id": "ev-3",
       "kind": "tutoring",
       "kp": "高斯消元",
@@ -195,7 +206,7 @@
       "summary": "辅导追问：增广矩阵概念"
     },
     {
-      "at": "2026-12-01T02:21:02.134784171Z",
+      "at": "2026-12-04T04:03:54.3745936Z",
       "id": "ev-4",
       "kind": "help",
       "kp": "高斯消元",
@@ -203,7 +214,7 @@
       "summary": "课堂求助：回代计算"
     },
     {
-      "at": "2026-12-01T14:21:11.838885292Z",
+      "at": "2026-12-04T16:03:54.3745936Z",
       "id": "llm-ev-0",
       "kind": "assignment",
       "kp": "高斯消元",
@@ -211,7 +222,7 @@
       "summary": "高斯消元练习 1：行变换后未同步右端"
     },
     {
-      "at": "2026-12-01T13:21:11.838885292Z",
+      "at": "2026-12-04T15:03:54.3745936Z",
       "id": "llm-ev-1",
       "kind": "assignment",
       "kp": "高斯消元",
@@ -219,7 +230,7 @@
       "summary": "高斯消元练习 2：行变换后未同步右端"
     },
     {
-      "at": "2026-12-01T12:21:11.838885292Z",
+      "at": "2026-12-04T14:03:54.3745936Z",
       "id": "llm-ev-2",
       "kind": "assignment",
       "kp": "高斯消元",
@@ -260,13 +271,13 @@
 ### `direct-chat-contrast` · 调模型 · 通过
 
 - 说明：对照：直接 Chat（生产 ProcessDiagnosis 不走此路径）
-- 模型：`course-chat`
+- 模型：`offline-demo`
 
 **输入**
 
 ```json
 {
-  "gateway": "http-gateway",
+  "gateway": "offline-demo",
   "purpose": "contrast-only"
 }
 ```
@@ -279,16 +290,23 @@
     "mastery": [
       {
         "evidence": [
-          "行变换后未同步右端"
+          "作业#1 行交换后未同步右端"
         ],
         "kp": "高斯消元",
-        "level": "未掌握"
+        "level": "weak"
+      },
+      {
+        "evidence": [
+          "练习#2 混淆两种秩"
+        ],
+        "kp": "矩阵秩",
+        "level": "developing"
       }
     ],
-    "trend": "未掌握"
+    "trend": "近两周同类错误减少但仍不稳定"
   },
-  "text": "{\"mastery\":[{\"kp\":\"高斯消元\",\"level\":\"未掌握\",\"evidence\":[\"行变换后未同步右端\"]}],\"trend\":\"未掌握\"}",
-  "tokens": 642
+  "text": "{\"mastery\":[{\"evidence\":[\"作业#1 行交换后未同步右端\"],\"kp\":\"高斯消元\",\"level\":\"weak\"},{\"evidence\":[\"练习#2 混淆两种秩\"],\"kp\":\"矩阵秩\",\"level\":\"developing\"}],\"trend\":\"近两周同类错误减少但仍不稳定\"}",
+  "tokens": 78
 }
 ```
 

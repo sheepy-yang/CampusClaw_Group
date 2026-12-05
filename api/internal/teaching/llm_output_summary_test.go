@@ -22,7 +22,10 @@ import (
 func TestYangLLMOutputSummary(t *testing.T) {
 	_, thisFile, _, _ := runtime.Caller(0)
 	root := filepath.Clean(filepath.Join(filepath.Dir(thisFile), "..", "..", ".."))
-	loadDotEnvForTest(t, filepath.Join(root, ".env"))
+	realModel := os.Getenv("CAMPUSCLAW_REAL_LLM_TEST") == "1"
+	if realModel {
+		loadDotEnvForTest(t, filepath.Join(root, ".env"))
+	}
 	// 本汇总只验证模型/规则输出，避免被 Compose 里的 mysql 主机名拖进持久化。
 	t.Setenv("MYSQL_DSN", "")
 	t.Setenv("REDIS_URL", "")
@@ -32,7 +35,10 @@ func TestYangLLMOutputSummary(t *testing.T) {
 	store.Default = store.New()
 	t.Cleanup(func() { store.Default = original })
 
-	model := gateway.NewClient()
+	var model gateway.Client = &gateway.OfflineClient{Model: "offline-demo"}
+	if realModel {
+		model = gateway.NewClient()
+	}
 	mode := classifyGateway(model)
 	if mode == "offline-demo" {
 		t.Log("LLM_API_KEY/LLM_BASE_URL 未配置完整，使用 offline-demo 合成结果（仍走 Chat 接口）")
@@ -137,7 +143,7 @@ func TestYangLLMOutputSummary(t *testing.T) {
 		record(row{
 			Skill: "multimodal_grade", Case: "image-transcription-chat", CallsLLM: true,
 			Pass: pass, Note: note, Model: modelName,
-			Request: map[string]any{"system": "手写作答转写器", "mode": modeUsed, "gateway": mode},
+			Request:  map[string]any{"system": "手写作答转写器", "mode": modeUsed, "gateway": mode},
 			Response: out,
 		})
 	}
@@ -226,7 +232,7 @@ func TestYangLLMOutputSummary(t *testing.T) {
 		record(row{
 			Skill: "diagnosis", Case: "direct-chat-contrast", CallsLLM: true,
 			Pass: pass, Note: note, Model: modelName,
-			Request: map[string]any{"purpose": "contrast-only", "gateway": mode},
+			Request:  map[string]any{"purpose": "contrast-only", "gateway": mode},
 			Response: out,
 		})
 	}
@@ -237,7 +243,7 @@ func TestYangLLMOutputSummary(t *testing.T) {
 		store.Default.SaveSubmission(store.Submission{
 			ID: "attempt-llm-1", AssignmentID: "asg-llm-1", StudentID: "stu-1", ClassID: "class-demo",
 			AnswerText: "高斯消元通过初等行变换求阶梯型，秩相等则有解。",
-			Status: evaluation.SubNeedsTeacherReview, Confirmed: true, Score: &score, MaxScore: 10,
+			Status:     evaluation.SubNeedsTeacherReview, Confirmed: true, Score: &score, MaxScore: 10,
 			Snapshots: []store.AnswerSnapshot{
 				{Version: 1, Content: "高斯消元通过初等行变换", Trigger: "manual", CreatedAt: time.Now().UTC()},
 				{Version: 2, Content: "高斯消元通过初等行变换求阶梯型，秩相等则有解。", Trigger: "interval", CreatedAt: time.Now().UTC()},
@@ -246,7 +252,7 @@ func TestYangLLMOutputSummary(t *testing.T) {
 		store.Default.SaveSubmission(store.Submission{
 			ID: "peer-llm-1", AssignmentID: "asg-llm-1", StudentID: "stu-2", ClassID: "class-demo",
 			AnswerText: "高斯消元通过初等行变换求阶梯型后比较秩。",
-			Status: evaluation.SubTeacherFinal, Confirmed: true, MaxScore: 10,
+			Status:     evaluation.SubTeacherFinal, Confirmed: true, MaxScore: 10,
 		})
 		err := evaluation.ProcessSimilarity("attempt-llm-1")
 		hits := store.Default.GetSimilarity("attempt-llm-1")
@@ -264,7 +270,7 @@ func TestYangLLMOutputSummary(t *testing.T) {
 		record(row{
 			Skill: "answer_replay", Case: "similarity-evidence", CallsLLM: false,
 			Pass: pass, Note: note,
-			Request: map[string]any{"attemptId": "attempt-llm-1"},
+			Request:  map[string]any{"attemptId": "attempt-llm-1"},
 			Response: map[string]any{"items": items, "verdict": nil, "usedLLM": false},
 		})
 	}
@@ -303,7 +309,7 @@ func TestYangLLMOutputSummary(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("# 杨瑾文模块 · 调大模型后的结果汇总\n\n")
 	b.WriteString("- 生成方式：`go test ./internal/teaching -run TestYangLLMOutputSummary`\n")
-	b.WriteString(fmt.Sprintf("- 网关模式：`%s`（由 `.env` 中 LLM_* / EMBEDDING_* 决定；无完整密钥时为 offline-demo）\n", mode))
+	b.WriteString(fmt.Sprintf("- 网关模式：`%s`（普通测试使用 offline-demo；设置 `CAMPUSCLAW_REAL_LLM_TEST=1` 才读取 `.env` 中的模型配置）\n", mode))
 	b.WriteString(fmt.Sprintf("- 用例数：%d（其中实际调 Chat：%d）\n- 通过：%d\n- 失败：%d\n", len(rows), llmCases, passed, failed))
 	b.WriteString("- 原始证据：`docs/yang-evaluation/llm-output-results.jsonl`\n")
 	b.WriteString(fmt.Sprintf("- 生成时间：%s\n\n", time.Now().UTC().Format(time.RFC3339)))

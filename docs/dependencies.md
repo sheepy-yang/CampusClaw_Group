@@ -12,7 +12,7 @@
 - Redis：`redis:7`
 - Qdrant：`qdrant/qdrant:v1.12.1`
 - Nginx：`nginx:1.27-alpine`
-- Go 构建：`golang:1.27.3-alpine`
+- Go 构建：`golang:1.27.4-alpine`
 - Node 构建：`node:20.19-alpine`
 - 运行基础：`alpine:3.20`
 

@@ -12,6 +12,12 @@ import (
 )
 
 func TestVirtualClassroomUsesConfirmedLessonDurableTaskAndIdempotency(t *testing.T) {
+	// The worker constructs its model client from the process environment.
+	// Keep this ordinary pipeline test deterministic even when a local gateway is configured.
+	for _, key := range []string{"LLM_API_KEY", "LLM_BASE_URL", "EMBEDDING_API_KEY", "EMBEDDING_BASE_URL"} {
+		t.Setenv(key, "")
+	}
+	t.Setenv("APP_ENV", "test")
 	original := store.Default
 	store.Default = store.New()
 	t.Cleanup(func() { store.Default = original })

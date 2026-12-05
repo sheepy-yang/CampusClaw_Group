@@ -115,3 +115,23 @@ func TestNewClientOnlyAllowsOfflineFallbackInDemoEnvironments(t *testing.T) {
 		t.Fatal("production without model configuration must fail explicitly")
 	}
 }
+
+func TestOfflineReviewPathUsesSuppliedTargetAndCompleteSteps(t *testing.T) {
+	client := &OfflineClient{Model: "offline-demo"}
+	response, err := client.Chat(context.Background(), ChatRequest{Messages: []ChatMessage{
+		{Role: "system", Content: "生成复习路径"},
+		{Role: "user", Content: `生成教学结构化结果：{"skill":"复习路径","targetKnowledgePoint":"矩阵的秩"}`},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	steps, ok := response.RawJSON["steps"].([]map[string]any)
+	if !ok || len(steps) < 3 || len(steps) > 5 {
+		t.Fatalf("review steps = %#v", response.RawJSON["steps"])
+	}
+	for _, step := range steps {
+		if step["knowledgePoint"] != "矩阵的秩" || step["type"] == "" || step["title"] == "" || step["detail"] == "" {
+			t.Fatalf("incomplete or ungrounded review step = %#v", step)
+		}
+	}
+}

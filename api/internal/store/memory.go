@@ -373,7 +373,7 @@ func (m *Memory) seed() {
 	now := time.Now().UTC()
 	m.Materials["mat-1"] = Material{
 		ID: "mat-1", ClassID: classID, Title: "线性方程组讲义",
-		Content: "线性方程组可用矩阵表示。高斯消元法通过初等行变换求阶梯型。秩等于增广矩阵秩时有解。",
+		Content: "线性方程组可用矩阵表示。高斯消元法通过初等行变换求阶梯型。秩等于增广矩阵秩时有解。齐次方程总有零解。",
 		Version: "v1", ContentHash: "seed-linear-algebra", IndexStatus: "ready", EmbeddingModel: "seed",
 		CreatedBy: "tea-1", CreatedAt: now,
 		Chunks: []Chunk{
@@ -411,7 +411,7 @@ func (m *Memory) seed() {
 		MaxScore: 10, CreatedBy: "tea-1", CreatedAt: now,
 		Items: []Question{{
 			ID: "q-sub-1", Type: "subjective", Stem: "用高斯消元说明有解条件，并写出主要步骤。",
-			Answer: "写出增广矩阵；做初等行变换求阶梯型；比较系数矩阵与增广矩阵的秩；秩相等则有解。",
+			Answer:      "写出增广矩阵；做初等行变换求阶梯型；比较系数矩阵与增广矩阵的秩；秩相等则有解。",
 			Explanation: "事实依据来自讲义：秩等于增广矩阵秩时有解。", Status: "published",
 		}},
 	}

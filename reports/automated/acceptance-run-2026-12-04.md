@@ -1,0 +1,7 @@
+# Acceptance run — 2026-12-04
+
+- `make verify` passed strict validation for its five listed changes, OpenAPI validation, API and MCP tests and vet, web install/build/audit, then exited 1 at `docker compose config --quiet` because the existing local `.env` lacks `MYSQL_USER`. This is an environment configuration failure, not a passing full gate.
+- An independent ignored `.env.acceptance` with local demo defaults passed `docker compose --env-file .env.acceptance -p campusclaw_acceptance config --quiet`. The original `.env` was not changed.
+- Initial Compose build failed at Docker Hub authorization-token retrieval. With the temporary host proxy, `docker pull alpine:3.20` and `docker compose --env-file .env.acceptance -p campusclaw_acceptance up -d --build` exited 0. API, MySQL, Redis, and MCP reported healthy during startup; Nginx started.
+- Initial E2E used the wrong environment variable (`BASE_URL`) and failed. With `E2E_BASE_URL=http://127.0.0.1:18188`, four of five tests passed after the missing Playwright Chromium binary was installed. The remaining student review-path test failed with `MODEL_OUTPUT_INVALID` from the API. This is an open product defect; the full E2E gate is failing.
+- `python scripts/load-smoke.py --base-url http://127.0.0.1:18188` exited 0: 100 requests, concurrency 10, zero failures, mean 8.72 ms, p95 26.0 ms, max 31.14 ms against a 1500 ms p95 budget. This is a bounded local smoke result, not the full k6 performance gate.

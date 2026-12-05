@@ -2,10 +2,44 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 )
+
+func TestGatewayContentPromptSuppliesExactCopyableCitations(t *testing.T) {
+	sources := productionTestSources()
+	for _, skill := range []ProductionSkill{SkillExercises, SkillLessonPlan, SkillCourseCards} {
+		var prompt struct {
+			AllowedCitations []map[string]any `json:"allowedCitations"`
+			RequiredSchema   string           `json:"requiredSchema"`
+			GroundingRules   []string         `json:"groundingRules"`
+		}
+		if err := json.Unmarshal([]byte(productionPrompt(ProductionRequest{Skill: skill, Sources: sources})), &prompt); err != nil {
+			t.Fatal(err)
+		}
+		if len(prompt.AllowedCitations) != len(sources) {
+			t.Fatalf("%s: expected %d copyable citations, got %d", skill, len(sources), len(prompt.AllowedCitations))
+		}
+		for i, source := range sources {
+			citation := prompt.AllowedCitations[i]
+			if citation["snippet"] != source.Text || citation["sourceId"] != source.SourceID || citation["sourceVersion"] != source.SourceVersion || citation["chunkId"] != source.ChunkID || citation["contentHash"] != source.ContentHash || citation["characterStart"] != float64(source.CharacterStart) || citation["characterEnd"] != float64(source.CharacterEnd) {
+				t.Fatalf("%s: incomplete allowed citation at %d", skill, i)
+			}
+		}
+		if !strings.Contains(prompt.RequiredSchema, "snippet") {
+			t.Fatalf("%s: output schema does not require snippet", skill)
+		}
+		if skill == SkillExercises && !strings.Contains(strings.Join(prompt.GroundingRules, " "), "选中选项必须逐字等于引用的 snippet") {
+			t.Fatal("exercise prompt omits the selected-option grounding rule")
+		}
+		if skill == SkillExercises && !strings.Contains(strings.Join(prompt.GroundingRules, " "), "answer 字段必须是选项字母 A/B/C/D") {
+			t.Fatal("exercise prompt omits the choice answer letter rule")
+		}
+	}
+}
 
 func TestDeterministicContentAgentProducesGroundedSkills(t *testing.T) {
 	// Scenario (normal): each production skill returns deterministic,

@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	mysql "github.com/go-sql-driver/mysql"
 )
 
 // API contains process and dependency configuration. Model-gateway settings are
@@ -50,7 +52,7 @@ func LoadAPI() (API, error) {
 	cfg.ShutdownTimeout = parseDuration("SHUTDOWN_TIMEOUT", &errs)
 	cfg.HealthTimeout = parseDuration("HEALTH_TIMEOUT", &errs)
 	cfg.MySQLAddr = parseAddress("MYSQL_ADDR", &errs)
-	cfg.MySQLDSN = require("MYSQL_DSN", &errs)
+	cfg.MySQLDSN = parseMySQLDSN(&errs)
 	cfg.RedisAddr = parseAddress("REDIS_ADDR", &errs)
 	cfg.RedisURL = parseRedisURL("REDIS_URL", &errs)
 	cfg.QdrantURL = parseHTTPURL("QDRANT_URL", &errs)
@@ -81,7 +83,7 @@ func LoadWorker() (Worker, error) {
 	cfg.Environment = require("APP_ENV", &errs)
 	cfg.RedisAddr = parseAddress("REDIS_ADDR", &errs)
 	cfg.RedisURL = parseRedisURL("REDIS_URL", &errs)
-	cfg.MySQLDSN = require("MYSQL_DSN", &errs)
+	cfg.MySQLDSN = parseMySQLDSN(&errs)
 	cfg.ShutdownTimeout = parseDuration("SHUTDOWN_TIMEOUT", &errs)
 	validateModelGateway(cfg.Environment, &errs)
 
@@ -115,6 +117,18 @@ func require(name string, errs *[]error) string {
 		*errs = append(*errs, fmt.Errorf("%s is required", name))
 	}
 	return value
+}
+
+func parseMySQLDSN(errs *[]error) string {
+	raw := require("MYSQL_DSN", errs)
+	if raw == "" {
+		return ""
+	}
+	if _, err := mysql.ParseDSN(raw); err != nil {
+		*errs = append(*errs, errors.New("MYSQL_DSN is invalid"))
+		return ""
+	}
+	return raw
 }
 
 func parsePort(name string, errs *[]error) int {

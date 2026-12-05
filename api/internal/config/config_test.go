@@ -77,6 +77,20 @@ func TestLoadAPIRejectsInvalidFormats(t *testing.T) {
 	}
 }
 
+func TestLoadAPIAndWorkerRejectMalformedMySQLDSNWithoutLeakingCredentials(t *testing.T) {
+	setValidAPIEnv(t)
+	t.Setenv("MYSQL_DSN", "secret-password@tcp(mysql:3306)/campusclaw?parseTime=trueMYSQL_DSN=charset=utf8mb4")
+	for _, load := range []func() error{
+		func() error { _, err := LoadAPI(); return err },
+		func() error { _, err := LoadWorker(); return err },
+	} {
+		err := load()
+		if err == nil || !strings.Contains(err.Error(), "MYSQL_DSN") || strings.Contains(err.Error(), "secret-password") {
+			t.Fatalf("malformed DSN was not safely rejected: %v", err)
+		}
+	}
+}
+
 func TestLoadAPIRequiresAuthAndModelConfigurationOutsideDemo(t *testing.T) {
 	setValidAPIEnv(t)
 	t.Setenv("APP_ENV", "production")

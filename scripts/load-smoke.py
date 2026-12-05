@@ -24,6 +24,36 @@ def request_json(url: str, method: str = "GET", token: str = "", body: dict | No
             return response.status, json.loads(response.read() or b"{}")
     except urllib.error.HTTPError as error:
         return error.code, json.loads(error.read() or b"{}")
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return 0, {}
+
+
+def percentile(values: list[float], fraction: float) -> float:
+    index = max(0, min(len(values) - 1, int(len(values) * fraction + 0.999999) - 1))
+    return values[index]
+
+
+def summarize(results: list[tuple[int, float]], duration: float, concurrency: int,
+              p95_budget: float, max_failure_rate: float, min_rps: float) -> dict:
+    latencies = sorted(latency for _, latency in results)
+    failures = sum(status != 200 for status, _ in results)
+    count = len(results)
+    failure_rate = failures / count
+    rps = count / duration if duration > 0 else 0.0
+    p95 = percentile(latencies, 0.95)
+    gates = {"latency": p95 <= p95_budget, "failureRate": failure_rate <= max_failure_rate,
+             "throughput": rps >= min_rps}
+    return {
+        "ok": all(gates.values()), "requests": count, "successes": count - failures,
+        "failures": failures, "failureRate": round(failure_rate, 4), "concurrency": concurrency,
+        "durationSeconds": round(duration, 3), "requestsPerSecond": round(rps, 2),
+        "latencyMs": {"mean": round(statistics.fmean(latencies), 2),
+                      "p50": round(percentile(latencies, 0.50), 2),
+                      "p95": round(p95, 2), "p99": round(percentile(latencies, 0.99), 2),
+                      "max": round(max(latencies), 2)},
+        "thresholds": {"p95Ms": p95_budget, "maxFailureRate": max_failure_rate, "minRps": min_rps},
+        "gates": gates,
+    }
 
 
 def main() -> int:
@@ -32,9 +62,13 @@ def main() -> int:
     parser.add_argument("--requests", type=int, default=100)
     parser.add_argument("--concurrency", type=int, default=10)
     parser.add_argument("--p95-ms", type=float, default=1500)
+    parser.add_argument("--max-failure-rate", type=float, default=0.01)
+    parser.add_argument("--min-rps", type=float, default=20.0)
     args = parser.parse_args()
     if not 1 <= args.requests <= 10_000 or not 1 <= args.concurrency <= 100:
         parser.error("requests must be 1-10000 and concurrency must be 1-100")
+    if args.p95_ms <= 0 or not 0 <= args.max_failure_rate <= 1 or args.min_rps <= 0:
+        parser.error("thresholds must be positive and failure rate must be 0-1")
 
     username = os.getenv("LOAD_USERNAME", "teacher")
     password = os.getenv("LOAD_PASSWORD", "demo123")
@@ -55,23 +89,11 @@ def main() -> int:
         response_status, _ = request_json(f"{args.base_url}{path}", token=token)
         return response_status, (time.perf_counter() - started) * 1000
 
+    batch_start = time.perf_counter()
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.concurrency) as executor:
         results = list(executor.map(one, range(args.requests)))
-    latencies = sorted(latency for _, latency in results)
-    failures = sum(1 for status_code, _ in results if status_code != 200)
-    p95_index = max(0, min(len(latencies) - 1, round(len(latencies) * 0.95) - 1))
-    report = {
-        "ok": failures == 0 and latencies[p95_index] <= args.p95_ms,
-        "requests": args.requests,
-        "concurrency": args.concurrency,
-        "failures": failures,
-        "latencyMs": {
-            "mean": round(statistics.fmean(latencies), 2),
-            "p95": round(latencies[p95_index], 2),
-            "max": round(max(latencies), 2),
-        },
-        "p95BudgetMs": args.p95_ms,
-    }
+    report = summarize(results, time.perf_counter() - batch_start, args.concurrency,
+                       args.p95_ms, args.max_failure_rate, args.min_rps)
     print(json.dumps(report, ensure_ascii=False))
     return 0 if report["ok"] else 1
 

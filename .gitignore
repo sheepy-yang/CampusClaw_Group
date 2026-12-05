@@ -19,6 +19,7 @@ web/test-results/
 data/
 *.log
 coverage/
+tmp/
 docs/evidence/artifacts/
 .idea/
 .vscode/

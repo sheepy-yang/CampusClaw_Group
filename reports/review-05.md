@@ -1,0 +1,9 @@
+# Review 05 — intermittent real-model review path
+
+- Date: 2026-12-04. Harness: AI code review, focused Go regression, Playwright against real and offline Compose stacks.
+- Object and rule: `api/internal/tutoring/service.go` review-path generation; `2026-12-04-review-path-invalid-retry` requires an evidence-bound plan, at most one retry of invalid model output, no persistence before validation, and no retry of dependency failure.
+- Finding before repair: a real-model-stack `make e2e` run ended 4 PASS / 1 FAIL; `web/e2e/tutoring.spec.ts` student review path returned `MODEL_OUTPUT_INVALID`. Earlier real-stack runs passed 5/5, so this is intermittent. Code inspection showed the service made only one model attempt. The new `TestReviewPathRetriesInvalidOutputOnlyOnce` initially failed with `calls=1` on invalid-then-valid output.
+- Repair: the service now makes at most two calls for malformed or invalid drafts, retaining the same validator and saving only the validated draft. Dependency errors still return without retry. No assertion or quality rule was removed.
+- After repair: focused retry test PASS; `go test ./internal/tutoring ./internal/httpserver ./internal/gateway -count=1` PASS; `make check` exit 0 including seventeen strict OpenSpec validations, full API/MCP tests and coverage; targeted real API image rebuild and restart exit 0; full real-stack `make e2e` exit 0, 5/5 passed (20.5 seconds).
+- Reproduce: `cd api && go test ./internal/tutoring -run '^TestReviewPathRetriesInvalidOutputOnlyOnce$' -count=1`; `make check`; `make e2e` against the intended Compose stack.
+- Residual risk: a real model can produce two invalid outputs, in which case the endpoint deliberately returns `MODEL_OUTPUT_INVALID`. Real-stack E2E is not a stable CI gate; the independent offline E2E passed 5/5.

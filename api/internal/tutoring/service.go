@@ -197,19 +197,27 @@ func (s *Service) GenerateReviewPath(ctx context.Context, principal auth.Princip
 	if target == "" && len(mistakes) > 0 {
 		target = mistakes[0].KnowledgePoint
 	}
-	drafts, err := s.reviewModel.GenerateReviewPath(ctx, ReviewModelInput{
+	input := ReviewModelInput{
 		KnowledgePoints: state.KnowledgePoints,
 		Mistakes:        mistakes,
 		Target:          target,
-	})
-	if err != nil {
-		if isInvalidModelResponse(err) {
+	}
+	var drafts []ReviewStepDraft
+	for attempt := 0; attempt < 2; attempt++ {
+		drafts, err = s.reviewModel.GenerateReviewPath(ctx, input)
+		if err != nil {
+			if !isInvalidModelResponse(err) {
+				return ReviewPathResult{}, modelUnavailable(err)
+			}
+		} else {
+			err = validateReviewDrafts(ctx, drafts, state.KnowledgePoints, mistakes)
+		}
+		if err == nil {
+			break
+		}
+		if attempt == 1 || ctx.Err() != nil {
 			return ReviewPathResult{}, invalidModelOutput(err)
 		}
-		return ReviewPathResult{}, modelUnavailable(err)
-	}
-	if err := validateReviewDrafts(ctx, drafts, state.KnowledgePoints, mistakes); err != nil {
-		return ReviewPathResult{}, invalidModelOutput(err)
 	}
 
 	plan := ReviewPlan{

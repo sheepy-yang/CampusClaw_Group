@@ -83,7 +83,7 @@ func withEvaluationHTTP(t *testing.T) (http.Handler, *syncEvalJobs) {
 		MaxScore: 10, CreatedBy: "tea-1", CreatedAt: now,
 		Items: []store.Question{{
 			ID: "q1", Type: "subjective", Stem: "说明高斯消元步骤",
-			Answer: "写出增广矩阵并做初等行变换，比较系数矩阵与增广矩阵秩。",
+			Answer:      "写出增广矩阵并做初等行变换，比较系数矩阵与增广矩阵秩。",
 			Explanation: "秩相等则有解。", Status: "published",
 		}},
 	})

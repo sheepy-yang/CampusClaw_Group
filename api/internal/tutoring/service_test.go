@@ -29,6 +29,52 @@ type fakeReviewModel struct {
 	err    error
 }
 
+type scriptedReviewModel struct {
+	outputs [][]ReviewStepDraft
+	err     error
+	calls   int
+}
+
+func (m *scriptedReviewModel) GenerateReviewPath(_ context.Context, _ ReviewModelInput) ([]ReviewStepDraft, error) {
+	m.calls++
+	if m.err != nil {
+		return nil, m.err
+	}
+	index := m.calls - 1
+	if index >= len(m.outputs) {
+		index = len(m.outputs) - 1
+	}
+	return m.outputs[index], nil
+}
+
+func TestReviewPathRetriesInvalidOutputOnlyOnce(t *testing.T) {
+	newMemory := func() *store.Memory {
+		memory := newTutoringTestMemory()
+		memory.Events = append(memory.Events, store.LearningEvent{
+			ID: "retry-evidence", StudentID: "stu-1", ClassID: "class-1", KP: "高斯消元",
+			Outcome: store.LearningOutcomeIncorrect, At: testNow,
+		})
+		return memory
+	}
+	invalid := validReviewDrafts("invented knowledge point")
+	valid := validReviewDrafts("高斯消元")
+	firstMemory := newMemory()
+	firstModel := &scriptedReviewModel{outputs: [][]ReviewStepDraft{invalid, valid}}
+	result, err := testService(firstMemory, firstModel, nil, nil).GenerateReviewPath(context.Background(), studentOne)
+	if err != nil || result.Plan == nil || firstModel.calls != 2 || len(firstMemory.ListContents("class-1", "review_path")) != 1 {
+		t.Fatalf("invalid then valid: plan=%v calls=%d err=%v", result.Plan != nil, firstModel.calls, err)
+	}
+	secondMemory := newMemory()
+	secondModel := &scriptedReviewModel{outputs: [][]ReviewStepDraft{invalid, invalid}}
+	if _, err := testService(secondMemory, secondModel, nil, nil).GenerateReviewPath(context.Background(), studentOne); errorCode(err) != "MODEL_OUTPUT_INVALID" || secondModel.calls != 2 || len(secondMemory.ListContents("", "")) != 0 {
+		t.Fatalf("invalid twice: calls=%d err=%v", secondModel.calls, err)
+	}
+	dependencyModel := &scriptedReviewModel{err: errors.New("model unavailable")}
+	if _, err := testService(newMemory(), dependencyModel, nil, nil).GenerateReviewPath(context.Background(), studentOne); errorCode(err) != "MODEL_UNAVAILABLE" || dependencyModel.calls != 1 {
+		t.Fatalf("dependency error: calls=%d err=%v", dependencyModel.calls, err)
+	}
+}
+
 func (f *fakeReviewModel) GenerateReviewPath(_ context.Context, input ReviewModelInput) ([]ReviewStepDraft, error) {
 	f.calls++
 	if f.err != nil {

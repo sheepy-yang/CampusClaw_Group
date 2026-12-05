@@ -97,8 +97,21 @@ func (q *Qdrant) Search(ctx context.Context, classID string, vector []float32, l
 			"key": "class_id", "match": map[string]any{"value": classID},
 		}}},
 	}
-	if err := q.request(ctx, http.MethodPost, "/collections/"+url.PathEscape(q.collection)+"/points/search", body, &response, http.StatusOK); err != nil {
+	status, err := q.requestStatus(ctx, http.MethodPost, "/collections/"+url.PathEscape(q.collection)+"/points/search", body, &response)
+	if err != nil {
 		return nil, err
+	}
+	if status == http.StatusNotFound {
+		collectionStatus, checkErr := q.requestStatus(ctx, http.MethodGet, "/collections/"+url.PathEscape(q.collection), nil, nil)
+		if checkErr != nil {
+			return nil, checkErr
+		}
+		if collectionStatus == http.StatusNotFound {
+			return []store.Chunk{}, nil
+		}
+	}
+	if status != http.StatusOK {
+		return nil, fmt.Errorf("qdrant search returned HTTP %d", status)
 	}
 	hits := make([]store.Chunk, 0, len(response.Result))
 	for _, point := range response.Result {

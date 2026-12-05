@@ -90,7 +90,7 @@
 
 **学生可以：**
 
-- 查看教师确认并发布的试卷、预习单和复习路径；
+- 查看教师确认并发布的试卷、预习单，以及仅本人可见的个性化复习路径；
 - 参加动态调整难度与知识范围的自适应练习；
 - 提交文本答案、附件或手写作答图片；
 - 查看本人作答版本、补充引用来源和填写 AI 工具使用说明；
@@ -312,7 +312,7 @@ make up
 - http://127.0.0.1:18088 （Nginx 统一入口 / 健康检查）
 - 本地前端开发：http://127.0.0.1:5173
 
-验收基线：`make verify`（OpenSpec、Go 测试、前端构建、Compose 配置）。启动完整 Compose 后可运行 `make e2e`，验证浏览器登录、跨班隔离和作业异步批改主路径；`make load-smoke` 执行有界并发冒烟。性能记录方法见 [docs/performance-verification.md](./docs/performance-verification.md)，人工证据要求见 [docs/evidence/README.md](./docs/evidence/README.md)。
+验收入口：`make env` 补齐已有 `.env` 的空缺演示基础配置并保留非空值；`make verify` 校验全部 OpenSpec change、OpenAPI、Go 测试与 vet、前端构建审计及 Compose 配置；`make check` 另含 Go 格式和 API/MCP 覆盖率门禁；`make check-security` 检查密钥、依赖和安全回归。独立 MySQL 测试库配置好后运行 `make check-db`。启动 Compose 后运行 `make smoke`、`make e2e`、`make load-smoke`。实际本地结果见 [reports/verification.md](./reports/verification.md)，性能方法见 [docs/performance-verification.md](./docs/performance-verification.md)，人工证据要求见 [docs/evidence/README.md](./docs/evidence/README.md)。
 
 ### 测试账号（演示环境）
 
@@ -352,7 +352,7 @@ curl -s -X POST http://127.0.0.1:18088/api/v1/auth/login \
 docker compose up -d mysql redis qdrant minio
 ```
 
-本机开发（需 Go 1.27.3+、Node 20+）：
+本机开发（需 Go 1.27.4+、Node 20+）：
 
 ```bash
 cd api && go run ./cmd/server

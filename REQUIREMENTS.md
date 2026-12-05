@@ -136,16 +136,16 @@ make logs     # 日志
 
 | 依赖 | 版本 | 备注 |
 | --- | --- | --- |
-| Go | 1.27.3（镜像 `golang:1.27.3-alpine`） | 包含当前标准库安全修复；MySQL、Redis 与 MinIO 客户端见 `api/go.mod` |
+| Go | 1.27.4（镜像 `golang:1.27.4-alpine`） | 包含当前标准库安全修复；MySQL、Redis 与 MinIO 客户端见 `api/go.mod` |
 | 模块路径 | `github.com/sheepy-yang/CampusClaw_Group/api` | 见 `api/go.mod` |
 
-本地开发（非 Docker）另需：Go 1.27.3+。
+本地开发（非 Docker）另需：Go 1.27.4+。
 
 ### 5.2 MCP 服务（`mcp-teaching-tools/`）
 
 | 依赖 | 版本 | 备注 |
 | --- | --- | --- |
-| Go | 1.27.3+ | 标准库 HTTP JSON-RPC 风格接口 |
+| Go | 1.27.4+ | 标准库 HTTP JSON-RPC 风格接口 |
 
 工具：`formula_verify`、`assignment_stats`、`student_mistakes`。
 
@@ -177,7 +177,7 @@ cd web && npm install
 | `qdrant/qdrant:v1.12.1` | 向量库 |
 | `ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z` | S3 兼容对象存储（固定上游 release，来源说明见 `docs/dependencies.md`） |
 | `nginx:1.27` | 反向代理 |
-| `golang:1.27.3-alpine` | 构建 API / MCP |
+| `golang:1.27.4-alpine` | 构建 API / MCP |
 | `node:20-alpine` | 前端容器 |
 | `alpine:3.20` | API / MCP 运行时 |
 
@@ -189,7 +189,7 @@ cd web && npm install
 
 | 软件 | 版本 |
 | --- | --- |
-| Go | ≥ 1.27.3 |
+| Go | ≥ 1.27.4 |
 | Node.js | ≥ 20，含 npm |
 | （可选）Docker | 仅拉起 mysql / redis / qdrant / minio |
 

@@ -1,0 +1,8 @@
+# Review path E2E defect — 2026-12-04
+
+- Before repair, `web/e2e/tutoring.spec.ts` failed at `POST /api/v1/skills/review-path` with `MODEL_OUTPUT_INVALID`; the full Playwright run had four passes and one failure. The isolated Compose project used `APP_ENV=local` without model gateway settings, so `gateway.OfflineClient` supplied the result.
+- Code review traced the request through `api/internal/httpserver/tutoring_handlers.go`, `api/internal/tutoring/service.go`, `api/internal/tutoring/model.go`, `api/internal/agent/stubs.go`, and `api/internal/gateway/llm.go`. The offline branch returned four steps with type and title but omitted `knowledgePoint` and `detail`. The service correctly rejected the missing knowledge point against recorded learning evidence.
+- Strict validation of `2026-12-04-review-path-offline-output` exited 0 before implementation. The new `TestOfflineReviewPathUsesSuppliedTargetAndCompleteSteps` failed before repair on an incomplete step and passed afterward.
+- The offline adapter now decodes the structured target knowledge point and emits complete steps grounded in it. The server output validator remains unchanged; an absent target still produces an invalid point for the service to reject.
+- `go test ./internal/tutoring ./internal/httpserver ./internal/gateway -count=1` exited 0. The independent Compose API image was rebuilt and restarted. `E2E_BASE_URL=http://127.0.0.1:18188 npm --prefix web run e2e -- --reporter=list` exited 0: all five tests passed, including the previously failing student review path.
+- This confirms the deterministic offline E2E mode. Real model output remains subject to the same server validator and is evaluated separately.
