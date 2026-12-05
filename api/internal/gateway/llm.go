@@ -260,12 +260,13 @@ func synthesize(prompt string, multimodal bool) map[string]any {
 			"trend": "近两周同类错误减少但仍不稳定",
 		}
 	case strings.Contains(prompt, "复习路径"):
+		target := offlineReviewTarget(prompt)
 		return map[string]any{
 			"steps": []map[string]any{
-				{"order": 1, "type": "read", "title": "重读讲义§2 高斯消元"},
-				{"order": 2, "type": "example", "title": "例题：2×2 消元"},
-				{"order": 3, "type": "practice", "title": "同层变式练习"},
-				{"order": 4, "type": "self_test", "title": "自测（不计成绩）"},
+				{"order": 1, "type": "read", "title": "重读相关讲义", "detail": "核对该知识点的定义和使用条件", "knowledgePoint": target},
+				{"order": 2, "type": "example", "title": "复盘已有例题", "detail": "逐步说明原有例题的推导依据", "knowledgePoint": target},
+				{"order": 3, "type": "practice", "title": "同层变式练习", "detail": "练习该知识点并检查关键步骤", "knowledgePoint": target},
+				{"order": 4, "type": "self_test", "title": "自测（不计成绩）", "detail": "仅供自查，不计入正式成绩", "knowledgePoint": target},
 			},
 		}
 	case strings.Contains(prompt, "追问") || strings.Contains(lower, "socratic"):
@@ -289,6 +290,21 @@ func synthesize(prompt string, multimodal bool) map[string]any {
 	default:
 		return map[string]any{"note": fmt.Sprintf("offline synthesis for %d chars", len(prompt))}
 	}
+}
+
+func offlineReviewTarget(prompt string) string {
+	const marker = "生成教学结构化结果："
+	index := strings.LastIndex(prompt, marker)
+	if index < 0 {
+		return ""
+	}
+	var input struct {
+		Target string `json:"targetKnowledgePoint"`
+	}
+	if err := json.Unmarshal([]byte(strings.TrimSpace(prompt[index+len(marker):])), &input); err != nil {
+		return ""
+	}
+	return strings.TrimSpace(input.Target)
 }
 
 func offlineClusterSummaries(prompt string) map[string]any {
