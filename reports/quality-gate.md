@@ -1,4 +1,18 @@
-# Local quality gate record — 2026-12-04
+# Quality gate record — local runs and PR #1 (updated 2026-12-06)
+
+## Final remote evidence status
+
+| Item | Verifiable record | Limit |
+|---|---|---|
+| PR and merge | [#1](https://github.com/sheepy-yang/CampusClaw_Group/pull/1) | `sheepy-yang` / Jinwen Yang merged as `13f7d22762f9cb3c131f74c556400e4fe2b0be95` at 2026-12-05T12:43:50Z (北京时间 20:43:50) |
+| First red CI | Commit `19690f1`, [run 47509964531](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47509964531): verify, containers and e2e PASS; security FAIL | Security job detected GO-2026-6859 in Go 1.27.3 standard library; original failure details retained below |
+| Fix | `33f6df5b596e4351d697d4f76d0950be78008289`: CI `verify`/`security` setup-go and API, Worker, MCP container build toolchains moved from Go 1.27.3 to 1.27.4 | Local and member-run security rechecks retained below |
+| Post-fix remote CI | [Run 47514276033](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033), completed before merge: [verify](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203149), [security](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203283), [containers](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203302), [e2e](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203271) all **SUCCESS** | Actual four-job green result; individual completion timestamps not supplied |
+| Post-merge `main` push CI | `quality.yml`, branch `main`, head `13f7d22762f9cb3c131f74c556400e4fe2b0be95`: [run 47521205546](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47521205546), conclusion **SUCCESS**, created 2026-12-05T12:43:53Z | This is a separate run after merge, not the pre-merge PR gate |
+| Human PR review | `gh pr view`: empty `reviewDecision`; only a Copilot quota-exhausted `COMMENTED` review, no human `APPROVED` record | Any subsequent human review must carry its actual post-merge date |
+| `main` branch protection | Protection API returned HTTP 404; `rules/branches/main` returned `[]` | No protection rule or historical failed-merge interception established; CI red does not prove a blocked merge |
+
+The four jobs match `.github/workflows/quality.yml`. The member-provided GitHub CLI query confirms the four post-fix SUCCESS conclusions before merge. The CLI outputs for review and protection are negative evidence with the limits stated above; no screenshot is required. Earlier local failures and repairs in this file remain historical evidence.
 > **Final 2026-12-05 update:** The real-model teacher delivery limitation recorded below was resolved and durable persistence verified. See [final targeted recheck](automated/final-recheck-2026-12-05.md). Earlier failures remain historical evidence.
 
 | Gate | Actual exit and result | Evidence |
@@ -34,4 +48,4 @@ After the independent tests, the `campusclaw_acceptance` containers were stopped
 - Local verification on 2026-12-05: OpenSpec strict validation of `2026-12-05-go-toolchain-security` exited 0. `go version` returned `go1.27.4 windows/amd64`. API and MCP `go test ./...`, `go vet ./...`, and `govulncheck@v1.9.0 ./...` exited 0; both scans reported `No vulnerabilities found.` `docker compose config --quiet` exited 0. `docker compose build api worker mcp` exited 0 after a temporary local proxy retry and built all three images from `golang:1.27.4-alpine`.
 - Local full `make check-security`: **not completed**. The local WSL Bash environment lacked `rg`; `scripts/check-secrets.sh` stopped with ripgrep exit 127 before the other checks. This is an environment limitation, not a green gate result. CI installs ripgrep before running the gate.
 - Subsequent human-run full security gate on 2026-12-05: the project member ran `& 'D:\git\Git\bin\bash.exe' -c 'make check-security'` from local PowerShell and reported **PASS**. The secret scan, API security and authorization tests, and MCP unit tests passed; API and MCP govulncheck each reported `No vulnerabilities found`; npm audit reported `found 0 vulnerabilities`. This real Git Bash run resolves the earlier local tooling gap while retaining the failed WSL attempt above as history.
-- Remote CI after the patch: **pending verification**. Branch protection interception: **pending verification**. Human review: **pending verification**. No merge result is recorded.
+- Historical note: when this section was first written, post-fix remote CI, branch protection and human review were pending and the merge had not been recorded. The later CLI findings are recorded in the table above; the original local failure and repair chronology remains unchanged.
