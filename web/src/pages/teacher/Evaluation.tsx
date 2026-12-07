@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, classApiPath } from "../../api";
 import { HBars, Histogram, OverviewPanel, Sparkline, StatCards, scoreBuckets, topFreq } from "../../components/EvalViz";
+import { ReplayTimelineView, type Timeline } from "../../components/ReplayTimeline";
 
 /* ---------- 共享工具 ---------- */
 
@@ -976,8 +978,6 @@ export function DiagnosisPage() {
  * 作答回放与原创性审查
  * ========================================================== */
 
-type Snapshot = { version: number; content: string; createdAt: string; trigger: string };
-type Timeline = { attemptId: string; snapshots: Snapshot[]; citations?: string[]; aiUsageNote?: string; policy?: string };
 type SimItem = { fragment: string; source: string; similarity: number; location: string };
 type SimReport = {
   attemptId: string;
@@ -989,6 +989,8 @@ type SimReport = {
 };
 
 export function ReplayPage() {
+  const { attemptId: routeId } = useParams();
+  const navigate = useNavigate();
   const [attemptId, setAttemptId] = useState("");
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [sim, setSim] = useState<SimReport | null>(null);
@@ -1007,6 +1009,12 @@ export function ReplayPage() {
       .catch((e) => setOvErr(errMsg(e)))
       .finally(() => setSubsLoaded(true));
   }, []);
+
+  useEffect(() => {
+    if (!routeId) return;
+    setAttemptId(routeId);
+    loadTimeline(routeId);
+  }, [routeId]);
 
   const attempts = [...subs].sort((a, b) => (b.submittedAt || "").localeCompare(a.submittedAt || ""));
   const snapTotal = subs.reduce((a, s) => a + (s.snapshots?.length || 0), 0);
@@ -1066,11 +1074,12 @@ export function ReplayPage() {
         <GuardChips items={["教师只读复核", "逐键采集被拒绝", "verdict 恒为 null"]} />
       </header>
 
+      <div className="cols replay-cols">
       <OverviewPanel title="最近 attempt 概览" note="只读概览 · attemptId 即提交 id">
         {!subsLoaded ? (
           <p className="ov-empty">概览加载中…</p>
         ) : attempts.length === 0 ? (
-          <p className="ov-empty">暂无已落库提交。可在下方手动输入学生返回的 attemptId。</p>
+          <p className="ov-empty">暂无已落库提交。可在右侧手动输入学生返回的 attemptId。</p>
         ) : (
           <>
             <StatCards
@@ -1083,12 +1092,9 @@ export function ReplayPage() {
             <ul className="sub-list">
               {attempts.map((s) => (
                 <li key={s.id}>
-                  <button
-                    className={`sub-item secondary ${attemptId === s.id ? "active" : ""}`}
-                    onClick={() => {
-                      setAttemptId(s.id);
-                      loadTimeline(s.id);
-                    }}
+                  <Link
+                    className={`sub-item btn secondary ${routeId === s.id ? "active" : ""}`}
+                    to={`/teacher/replay/${s.id}`}
                   >
                     <span>
                       <b>{s.studentId || s.id}</b>
@@ -1098,7 +1104,7 @@ export function ReplayPage() {
                       <span className="chip">{s.snapshots?.length || 0} 快照</span>
                       <StatusBadge status={s.status} />
                     </span>
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -1107,6 +1113,7 @@ export function ReplayPage() {
         {ovErr && <Notice tone="err">{ovErr}</Notice>}
       </OverviewPanel>
 
+      <div className="grid">
       <section className="panel grid">
         <h3>按 attempt 加载</h3>
         <div className="row">
@@ -1116,43 +1123,26 @@ export function ReplayPage() {
             onChange={(e) => setAttemptId(e.target.value)}
             placeholder="粘贴学生返回的 attemptId"
           />
-          <button onClick={() => loadTimeline()} disabled={busy || !attemptId.trim()}>查看时间线</button>
+          <button
+            onClick={() => navigate(`/teacher/replay/${attemptId.trim()}`)}
+            disabled={busy || !attemptId.trim()}
+          >
+            查看时间线
+          </button>
           <button className="secondary" onClick={loadSim} disabled={busy || !attemptId.trim()}>拉取相似证据</button>
         </div>
         {err && <Notice tone="err">{err}</Notice>}
         <Notice tone="info">学生端「作答与回看」负责 manual / interval 快照；教师端不能代替学生写入版本。</Notice>
       </section>
 
-      <div className="cols">
-        <section className="panel grid">
-          <h3>版本时间线</h3>
-          {!timeline && <p className="empty-hint">点选上方 attempt 或输入 attemptId 后加载时间线。</p>}
-          {timeline && (
-            <>
-              <ol className="timeline">
-                {timeline.snapshots.map((s) => (
-                  <li key={s.version}>
-                    <span className={`badge ${s.trigger === "manual" ? "info" : "muted"}`}>v{s.version} · {s.trigger === "manual" ? "主动" : "定时"}</span>
-                    <div>
-                      <p className="snap-text">{s.content}</p>
-                      <span className="muted mono">{new Date(s.createdAt).toLocaleTimeString()}</span>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              {timeline.policy && <span className="pill">{timeline.policy}</span>}
-              {(timeline.citations?.length || timeline.aiUsageNote) && (
-                <div className="row wrap">
-                  {(timeline.citations || []).map((c) => <span key={c} className="chip">{c}</span>)}
-                  {timeline.aiUsageNote && <span className="chip warn">AI：{timeline.aiUsageNote}</span>}
-                </div>
-              )}
-            </>
-          )}
-        </section>
+      <section className="panel grid">
+        <h3>版本时间线</h3>
+        {!timeline && <p className="empty-hint">点选左侧 attempt 或输入 attemptId 后加载时间线。</p>}
+        {timeline && <ReplayTimelineView timeline={timeline} />}
+      </section>
 
-        <section className="panel grid">
-          <h3>原创性审查证据</h3>
+      <section className="panel grid">
+        <h3>原创性审查证据</h3>
           {!sim && <p className="empty-hint">加载时间线后可拉取相似片段。</p>}
           {sim && (
             <>
@@ -1177,7 +1167,8 @@ export function ReplayPage() {
               ))}
             </>
           )}
-        </section>
+      </section>
+      </div>
       </div>
     </div>
   );

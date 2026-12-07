@@ -1,8 +1,9 @@
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { api, classApiPath, newIdempotencyKey, uploadAttachment } from "../../api";
 import { SkillPanel } from "../../components/SkillPanel";
 import { MCPToolsPage } from "../../components/MCPTools";
+import { ReplayTimelineView, type Timeline } from "../../components/ReplayTimeline";
 import { AssistantPage, AssignmentsPage } from "./Learning";
 import { AdaptivePracticePage, ClassroomAnswerPage, ReviewPathPage, SocraticTutorPage } from "./Tutoring";
 
@@ -104,8 +105,37 @@ function MultimodalAssignment() {
               setSubmission({ ...submission, status: "queued" });
             }}>重试转写</button>
           )}
+          <div className="row" style={{ marginTop: 8 }}>
+            <Link to={`/student/attempt/${submission.id}`}>查看作答回放</Link>
+          </div>
         </section>
       )}
+    </div>
+  );
+}
+
+function AttemptReplay() {
+  const { attemptId } = useParams();
+  const [timeline, setTimeline] = useState<Timeline | null>(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    if (!attemptId) return;
+    api<Timeline>(`/api/v1/skills/answer-replay/${attemptId}/timeline`)
+      .then(setTimeline)
+      .catch((e) => setErr(e instanceof Error ? e.message : String(e)));
+  }, [attemptId]);
+  return (
+    <div className="grid">
+      <section className="panel grid">
+        <div className="row spread">
+          <h2>作答回放 · <span className="mono">{attemptId}</span></h2>
+          <Link className="btn secondary" to="/student/attempt">返回作答与回看</Link>
+        </div>
+        <p className="muted">只读回看本人已保存的版本；快照写入仍在「作答与回看」完成。</p>
+        {err && <p className="notice err">attempt 不存在或不属于当前学生：{err}</p>}
+        {!timeline && !err && <p className="empty-hint">加载时间线中…</p>}
+        {timeline && <ReplayTimelineView timeline={timeline} />}
+      </section>
     </div>
   );
 }
@@ -134,6 +164,10 @@ function Attempt() {
       </SkillPanel>
       {attemptId && (
         <>
+          <section className="panel row spread">
+            <span className="muted">当前 attempt：<span className="mono">{attemptId}</span></span>
+            <Link className="btn secondary" to={`/student/attempt/${attemptId}`}>查看作答回放</Link>
+          </section>
           <SkillPanel
             title="模拟定时快照"
             description={`attempt: ${attemptId}`}
@@ -229,6 +263,7 @@ export function StudentHome() {
           <Route path="classroom" element={<ClassroomAnswerPage />} />
           <Route path="mcp" element={<MCPToolsPage />} />
           <Route path="attempt" element={<Attempt />} />
+          <Route path="attempt/:attemptId" element={<AttemptReplay />} />
           <Route path="*" element={<p className="empty-hint">从左侧选择一项学习活动。</p>} />
         </Routes>
       </div>

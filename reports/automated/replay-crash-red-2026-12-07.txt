@@ -1,0 +1,18 @@
+复现时间：2026-12-07（修复前，web 镜像 a56548c 构建）
+环境：http://localhost:18088，教师 demo 会话，内置浏览器。
+
+步骤：/teacher/replay → 概览列表点选「stu-2 sub-2a5480fedd71652a · 0 快照」。
+接口实测：GET /api/v1/skills/answer-replay/sub-2a5480fedd71652a/timeline → 200
+  { aiUsageNote: '', attemptId: 'sub-2a5480fedd71652a', citations: null, classId: 'class-demo',
+    policy: '仅定时快照与主动保存，不记录键盘行为', snapshots: null, studentId: 'stu-2' }
+对照：GET .../attempt-065802-18/timeline → 200 snapshots=2（正常）。
+
+控制台错误（点击后整页白屏，React 卸载）：
+  TypeError: Cannot read properties of null (reading 'map')
+      at Sr (http://localhost:18088/assets/index-BEm23ZZA.js:10:59546)
+      at Fo (http://localhost:18088/assets/index-BEm23ZZA.js:6:16853)
+      ...（react-dom 生产栈）
+
+深链复现：GET 页面 /teacher/replay/attempt-065802-18 → 渲染 catch-all「从左侧选择一项技能开始。」，不加载时间线。
+
+截图：00-red-blank-after-click.png（同目录）。

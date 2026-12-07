@@ -1,0 +1,28 @@
+(node:35409) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 13 tests using 4 workers
+
+(node:35424) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:35423) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:35425) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:35426) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓   4 e2e/core.spec.ts:13:1 › browser verifies the server session before opening the teacher workspace (1.4s)
+  ✓   5 e2e/core.spec.ts:26:1 › server-enforced class isolation hides another class (73ms)
+  ✓   6 e2e/core.spec.ts:43:1 › published assignment is submitted, graded asynchronously, and keeps the teacher-defined score (212ms)
+  ✓   2 e2e/workspace-nav.spec.ts:11:1 › teacher sidebar navigates across sections from a section page (2.4s)
+  ✓   1 e2e/replay.spec.ts:35:1 › zero-snapshot attempt opens an honest empty state instead of crashing (3.0s)
+  ✓   8 e2e/replay.spec.ts:71:1 › teacher deep link loads the snapshot timeline on mount (447ms)
+  ✓   7 e2e/workspace-nav.spec.ts:29:1 › student sidebar navigates across sections from a section page (1.4s)
+  ✓  10 e2e/workspace-nav.spec.ts:47:1 › logout returns to login even when the session is already invalid (1.1s)
+  ✓   9 e2e/replay.spec.ts:94:1 › student deep link reads own attempt and rejects a foreign one without crashing (1.5s)
+  ✓  11 e2e/workspace-nav.spec.ts:65:1 › unauthenticated deep link redirects to login (200ms)
+  ✓  12 e2e/replay.spec.ts:112:1 › teacher replay keeps the overview left and the detail right, collapsing on narrow viewports (1.7s)
+  ✓   3 e2e/tutoring.spec.ts:15:1 › student practice, review progress and tutoring survive session reads (10.8s)
+  ✓  13 e2e/tutoring.spec.ts:93:1 › teacher restores a closed interaction and sees five anonymous answers clustered (4.6s)
+
+  13 passed (16.2s)

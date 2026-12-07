@@ -244,6 +244,7 @@ export function TeacherHome() {
           <Route path="review" element={<ReviewPage />} />
           <Route path="diagnosis" element={<DiagnosisPage />} />
           <Route path="replay" element={<ReplayPage />} />
+          <Route path="replay/:attemptId" element={<ReplayPage />} />
           <Route path="cluster" element={<ClassroomClusterPage />} />
           <Route path="skills" element={<SkillsSwitch />} />
           <Route path="mcp" element={<MCPToolsPage />} />
