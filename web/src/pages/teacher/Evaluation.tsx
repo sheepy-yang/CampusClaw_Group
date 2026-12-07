@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, classApiPath } from "../../api";
+import { HBars, Histogram, OverviewPanel, Sparkline, StatCards, scoreBuckets, topFreq } from "../../components/EvalViz";
 
 /* ---------- 共享工具 ---------- */
 
@@ -85,6 +86,8 @@ type Sub = {
   scoreHistory?: HistoryEntry[];
   modelFailed?: boolean;
   imageDigest?: string;
+  submittedAt?: string;
+  snapshots?: { version: number }[];
 };
 
 const STATUS_META: Record<string, { label: string; tone: string; stage: number }> = {
@@ -122,6 +125,8 @@ function Stepper({ stage, failed }: { stage: number; failed?: boolean }) {
 
 export function GradePage() {
   const [list, setList] = useState<Sub[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [listErr, setListErr] = useState("");
   const [sub, setSub] = useState<Sub | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -131,12 +136,19 @@ export function GradePage() {
   const [raw, setRaw] = useState<unknown>(null);
 
   async function refreshList() {
-    const data = await api<Sub[]>("/api/v1/skills/multimodal-grade");
-    setList(data || []);
+    try {
+      const data = await api<Sub[]>("/api/v1/skills/multimodal-grade");
+      setList(data || []);
+      setListErr("");
+    } catch (e) {
+      setListErr(errMsg(e));
+    } finally {
+      setLoaded(true);
+    }
   }
 
   useEffect(() => {
-    refreshList().catch(() => undefined);
+    refreshList();
   }, []);
 
   async function select(id: string) {
@@ -163,7 +175,7 @@ export function GradePage() {
       const max = sub.maxScore || 10;
       setToast(`已定分：${res.before ?? "—"} → ${res.after} / ${max}，前后记录已保留，以教师为准。`);
       await select(sub.id);
-      refreshList().catch(() => undefined);
+      refreshList();
     } catch (e) {
       setErr(errMsg(e));
     } finally {
@@ -176,6 +188,12 @@ export function GradePage() {
   const max = sub?.maxScore || 10;
   const confidence = sub?.confidence ?? 0;
 
+  const scored = list.filter((s) => s.score != null);
+  const histMax = Math.max(10, ...list.map((s) => s.maxScore || 10));
+  const mean = scored.length ? scored.reduce((a, s) => a + (s.score as number), 0) / scored.length : null;
+  const reviewCount = list.filter((s) => s.needsReview || s.status === "needs_teacher_review").length;
+  const failedCount = list.filter((s) => s.status === "failed_submission_kept").length;
+
   return (
     <div className="grid">
       <header className="page-head">
@@ -186,11 +204,50 @@ export function GradePage() {
         <GuardChips items={["模型失败不丢提交", "置信度 < 0.8 需复核", "改分留痕"]} />
       </header>
 
+      <OverviewPanel title="本班批改概览">
+        {!loaded ? (
+          <p className="ov-empty">概览加载中…</p>
+        ) : list.length === 0 ? (
+          <p className="ov-empty">暂无已落库提交。学生提交后此处自动生成统计与分布。</p>
+        ) : (
+          <>
+            <StatCards
+              items={[
+                { label: "提交总数", value: list.length, hint: `${new Set(list.map((s) => s.studentId || s.id)).size} 名学生` },
+                { label: "已出分", value: scored.length, hint: `共 ${list.length} 份提交` },
+                { label: "平均分", value: mean == null ? "—" : mean.toFixed(1), hint: `满分 ${histMax}` },
+                {
+                  label: "待复核",
+                  value: reviewCount,
+                  tone: reviewCount > 0 ? "warn" : "",
+                  hint: failedCount > 0 ? `另有 ${failedCount} 份模型失败已保留` : "低置信度自动转入",
+                },
+              ]}
+            />
+            <div className="ov-grid">
+              <div>
+                <h4>得分分布</h4>
+                <Histogram buckets={scoreBuckets(scored.map((s) => s.score as number), histMax)} />
+              </div>
+              <div>
+                <h4>流水线状态</h4>
+                <HBars items={topFreq(list.map((s) => STATUS_META[s.status]?.label || s.status))} />
+              </div>
+              <div>
+                <h4>高频错因</h4>
+                <HBars items={topFreq(list.map((s) => s.errorCause))} tone="warn" empty="暂无错因记录" />
+              </div>
+            </div>
+          </>
+        )}
+        {listErr && <Notice tone="err">{listErr}</Notice>}
+      </OverviewPanel>
+
       <div className="cols">
         <section className="panel grid">
           <div className="row spread">
             <h3>本班学生提交（{list.length}）</h3>
-            <button className="secondary" onClick={() => refreshList().catch((e) => setErr(errMsg(e)))}>刷新列表</button>
+            <button className="secondary" onClick={() => refreshList()}>刷新列表</button>
           </div>
           {list.length === 0 && <p className="empty-hint">暂无学生提交。学生须在学习台上传文本或真实图片。</p>}
           <ul className="sub-list">
@@ -372,6 +429,10 @@ export function ReviewPage() {
   const [content, setContent] = useState<Content | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [subs, setSubs] = useState<Sub[]>([]);
+  const [subsLoaded, setSubsLoaded] = useState(false);
+  const [history, setHistory] = useState<Content[]>([]);
+  const [ovErr, setOvErr] = useState("");
 
   useEffect(() => {
     api<Array<{ id: string; title: string }>>(classApiPath("/assignments"))
@@ -380,7 +441,28 @@ export function ReviewPage() {
         if (items[0]) setAssignmentId(items[0].id);
       })
       .catch((error) => setErr(errMsg(error)));
+    loadHistory();
   }, []);
+
+  useEffect(() => {
+    if (!assignmentId) return;
+    setSubsLoaded(false);
+    api<Sub[]>(`/api/v1/skills/multimodal-grade?assignmentId=${encodeURIComponent(assignmentId)}`)
+      .then((items) => {
+        setSubs(items || []);
+        setOvErr("");
+      })
+      .catch((e) => setOvErr(errMsg(e)))
+      .finally(() => setSubsLoaded(true));
+  }, [assignmentId]);
+
+  async function loadHistory() {
+    try {
+      setHistory((await api<Content[]>(classApiPath("/contents?skill=class_review"))) || []);
+    } catch (e) {
+      setOvErr(errMsg(e));
+    }
+  }
 
   async function loadContent(id: string) {
     setContent(await api<Content>(`/api/v1/contents/${id}`));
@@ -407,6 +489,7 @@ export function ReviewPage() {
       if (done?.payload?.generationError && !done.payload?.review) {
         setErr(`讲评生成失败：${String(done.payload.generationError)}`);
       }
+      loadHistory();
     } catch (e) {
       setErr(errMsg(e));
     } finally {
@@ -421,6 +504,7 @@ export function ReviewPage() {
     try {
       await api(`/api/v1/contents/${content.id}/${path}`, { method: "POST", body: path === "reject" ? JSON.stringify({ reason: "教师驳回" }) : "{}" });
       await loadContent(content.id);
+      loadHistory();
     } catch (e) {
       setErr(errMsg(e));
     } finally {
@@ -431,6 +515,9 @@ export function ReviewPage() {
   const review = (content?.payload?.review || null) as ReviewData | null;
   const skipped = result?.skipped === true;
   const statusMeta = content ? CONTENT_STATUS[content.status] || { label: content.status, tone: "info" } : null;
+  const ovScored = subs.filter((s) => s.score != null);
+  const ovMax = Math.max(10, ...subs.map((s) => s.maxScore || 10));
+  const ovMean = ovScored.length ? ovScored.reduce((a, s) => a + (s.score as number), 0) / ovScored.length : null;
 
   return (
     <div className="grid">
@@ -441,6 +528,75 @@ export function ReviewPage() {
         </div>
         <GuardChips items={["人数门槛 5", "送模前匿名化", "个人对比仅教师"]} />
       </header>
+
+      <OverviewPanel title="讲评准备度概览" note="只读概览 · 生成仍需显式点击">
+        {!subsLoaded ? (
+          <p className="ov-empty">概览加载中…</p>
+        ) : (
+          <>
+            <StatCards
+              items={[
+                {
+                  label: "已落库提交",
+                  value: subs.length,
+                  tone: subs.length < 5 ? "warn" : "",
+                  hint: "门槛 5 · 生成时服务端复核有效样本",
+                },
+                { label: "已出分", value: ovScored.length, hint: `满分 ${ovMax}` },
+                { label: "平均分", value: ovMean == null ? "—" : ovMean.toFixed(1), hint: "仅统计已出分提交" },
+                { label: "历史讲评", value: history.length, hint: history.length ? "点击条目可查看" : "尚未生成" },
+              ]}
+            />
+            <div>
+              <div className="row spread">
+                <h4>样本门槛进度</h4>
+                <span className="muted">
+                  {Math.min(subs.length, 5)} / 5{subs.length < 5 ? ` · 还差 ${5 - subs.length} 份` : " · 已达门槛"}
+                </span>
+              </div>
+              <Bar value={Math.min(subs.length, 5)} max={5} tone={subs.length >= 5 ? "good" : "warn"} />
+            </div>
+            <div className="ov-grid">
+              <div>
+                <h4>得分分布</h4>
+                {ovScored.length ? (
+                  <Histogram buckets={scoreBuckets(ovScored.map((s) => s.score as number), ovMax)} />
+                ) : (
+                  <p className="ov-empty">该作业暂无已出分提交</p>
+                )}
+              </div>
+              <div>
+                <h4>错因频次</h4>
+                <HBars items={topFreq(subs.map((s) => s.errorCause))} tone="warn" empty="暂无错因记录" />
+              </div>
+              <div>
+                <h4>历史讲评内容</h4>
+                {history.length === 0 ? (
+                  <p className="ov-empty">尚未生成过讲评</p>
+                ) : (
+                  <ul className="sub-list">
+                    {history.map((c) => {
+                      const m = CONTENT_STATUS[c.status] || { label: c.status, tone: "info" };
+                      return (
+                        <li key={c.id}>
+                          <button className="sub-item secondary" onClick={() => loadContent(c.id)}>
+                            <span>
+                              <b>{c.createdAt ? new Date(c.createdAt).toLocaleString() : "讲评内容"}</b>
+                              <em>{c.id}</em>
+                            </span>
+                            <span className={`badge ${m.tone}`}>{m.label}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+        {ovErr && <Notice tone="err">{ovErr}</Notice>}
+      </OverviewPanel>
 
       <section className="panel grid">
         <label className="muted">作业
@@ -582,6 +738,35 @@ export function DiagnosisPage() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [released, setReleased] = useState(false);
+  const [subs, setSubs] = useState<Sub[]>([]);
+  const [subsLoaded, setSubsLoaded] = useState(false);
+  const [history, setHistory] = useState<Content[]>([]);
+  const [ovErr, setOvErr] = useState("");
+
+  useEffect(() => {
+    api<Sub[]>("/api/v1/skills/multimodal-grade")
+      .then((items) => {
+        setSubs(items || []);
+        setOvErr("");
+      })
+      .catch((e) => setOvErr(errMsg(e)))
+      .finally(() => setSubsLoaded(true));
+    loadHistory();
+  }, []);
+
+  async function loadHistory() {
+    try {
+      setHistory((await api<Content[]>(classApiPath("/contents?skill=diagnosis"))) || []);
+    } catch (e) {
+      setOvErr(errMsg(e));
+    }
+  }
+
+  async function openContent(id: string) {
+    setResult(null);
+    setReleased(false);
+    setContent(await api<Content>(`/api/v1/contents/${id}`));
+  }
 
   async function generate() {
     setBusy(true);
@@ -602,6 +787,7 @@ export function DiagnosisPage() {
         { attempts: 20 }
       );
       setContent(done ?? null);
+      loadHistory();
     } catch (e) {
       setErr(errMsg(e));
     } finally {
@@ -620,6 +806,7 @@ export function DiagnosisPage() {
       });
       setReleased(res.studentVisible === true);
       setContent(await api<Content>(`/api/v1/contents/${content.id}`));
+      loadHistory();
     } catch (e) {
       setErr(errMsg(e));
     } finally {
@@ -630,6 +817,12 @@ export function DiagnosisPage() {
   const diag = (result?.diagnosis as Diagnosis | undefined) ?? (content?.payload?.diagnosis as Diagnosis | undefined);
   const intercepted = result?.intercepted === true;
   const visible = released || content?.payload?.studentVisible === true || diag?.studentVisible === true;
+  const mySubs = subs.filter((s) => s.studentId === studentId);
+  const myScored = mySubs
+    .filter((s) => s.score != null)
+    .sort((a, b) => (a.submittedAt || "").localeCompare(b.submittedAt || ""));
+  const dMax = Math.max(10, ...mySubs.map((s) => s.maxScore || 10));
+  const dMean = myScored.length ? myScored.reduce((a, s) => a + (s.score as number), 0) / myScored.length : null;
 
   return (
     <div className="grid">
@@ -641,13 +834,69 @@ export function DiagnosisPage() {
         <GuardChips items={["样本门槛 3", "结论绑定证据", "教师放行才对可见"]} />
       </header>
 
+      <OverviewPanel title={`批改证据概览 · ${studentId || "未填学生"}`} note="证据概览 · 非诊断结论">
+        {!subsLoaded ? (
+          <p className="ov-empty">概览加载中…</p>
+        ) : (
+          <>
+            <StatCards
+              items={[
+                { label: "该生批改提交", value: mySubs.length, hint: "诊断证据门槛 3 条由服务端核算" },
+                { label: "已出分", value: myScored.length, hint: `满分 ${dMax}` },
+                { label: "平均分", value: dMean == null ? "—" : dMean.toFixed(1), hint: "仅统计已出分提交" },
+                { label: "历史诊断", value: history.length, hint: history.length ? "点击条目可查看" : "尚未生成" },
+              ]}
+            />
+            <div className="ov-grid">
+              <div>
+                <h4>得分走势（按提交时间）</h4>
+                {myScored.length ? (
+                  <Sparkline values={myScored.map((s) => s.score as number)} max={dMax} />
+                ) : (
+                  <p className="ov-empty">该生暂无已出分提交</p>
+                )}
+              </div>
+              <div>
+                <h4>错因分布</h4>
+                <HBars items={topFreq(mySubs.map((s) => s.errorCause))} tone="warn" empty="暂无错因记录" />
+              </div>
+              <div>
+                <h4>历史诊断内容</h4>
+                {history.length === 0 ? (
+                  <p className="ov-empty">尚未生成过诊断</p>
+                ) : (
+                  <ul className="sub-list">
+                    {history.map((c) => {
+                      const m = CONTENT_STATUS[c.status] || { label: c.status, tone: "info" };
+                      return (
+                        <li key={c.id}>
+                          <button className="sub-item secondary" onClick={() => openContent(c.id)}>
+                            <span>
+                              <b>{c.createdAt ? new Date(c.createdAt).toLocaleString() : "诊断内容"}</b>
+                              <em>{c.id}</em>
+                            </span>
+                            <span className={`badge ${m.tone}`}>{m.label}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+        {ovErr && <Notice tone="err">{ovErr}</Notice>}
+      </OverviewPanel>
+
       <section className="panel row">
         <label className="muted" style={{ minWidth: 180 }}>
           学生 ID
           <input value={studentId} onChange={(e) => setStudentId(e.target.value)} list="stu-ids" />
           <datalist id="stu-ids">
-            <option value="stu-1" />
-            <option value="stu-2" />
+            {[...new Set(subs.map((s) => s.studentId).filter((id): id is string => Boolean(id)))].map((id) => (
+              <option key={id} value={id} />
+            ))}
             <option value="stu-unknown" />
           </datalist>
         </label>
@@ -745,9 +994,26 @@ export function ReplayPage() {
   const [sim, setSim] = useState<SimReport | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [subs, setSubs] = useState<Sub[]>([]);
+  const [subsLoaded, setSubsLoaded] = useState(false);
+  const [ovErr, setOvErr] = useState("");
 
-  async function loadTimeline() {
-    const id = attemptId.trim();
+  useEffect(() => {
+    api<Sub[]>("/api/v1/skills/multimodal-grade")
+      .then((items) => {
+        setSubs(items || []);
+        setOvErr("");
+      })
+      .catch((e) => setOvErr(errMsg(e)))
+      .finally(() => setSubsLoaded(true));
+  }, []);
+
+  const attempts = [...subs].sort((a, b) => (b.submittedAt || "").localeCompare(a.submittedAt || ""));
+  const snapTotal = subs.reduce((a, s) => a + (s.snapshots?.length || 0), 0);
+  const withSnaps = subs.filter((s) => (s.snapshots?.length || 0) > 0).length;
+
+  async function loadTimeline(idArg?: string) {
+    const id = (idArg ?? attemptId).trim();
     if (!id) return;
     setBusy(true);
     setErr("");
@@ -800,6 +1066,47 @@ export function ReplayPage() {
         <GuardChips items={["教师只读复核", "逐键采集被拒绝", "verdict 恒为 null"]} />
       </header>
 
+      <OverviewPanel title="最近 attempt 概览" note="只读概览 · attemptId 即提交 id">
+        {!subsLoaded ? (
+          <p className="ov-empty">概览加载中…</p>
+        ) : attempts.length === 0 ? (
+          <p className="ov-empty">暂无已落库提交。可在下方手动输入学生返回的 attemptId。</p>
+        ) : (
+          <>
+            <StatCards
+              items={[
+                { label: "attempt 总数", value: attempts.length, hint: `${new Set(attempts.map((s) => s.studentId || s.id)).size} 名学生` },
+                { label: "含快照", value: withSnaps, hint: "学生端 manual / interval 创建" },
+                { label: "快照总数", value: snapTotal, hint: "教师只读，不能代写" },
+              ]}
+            />
+            <ul className="sub-list">
+              {attempts.map((s) => (
+                <li key={s.id}>
+                  <button
+                    className={`sub-item secondary ${attemptId === s.id ? "active" : ""}`}
+                    onClick={() => {
+                      setAttemptId(s.id);
+                      loadTimeline(s.id);
+                    }}
+                  >
+                    <span>
+                      <b>{s.studentId || s.id}</b>
+                      <em>{s.id}{s.submittedAt ? ` · ${new Date(s.submittedAt).toLocaleString()}` : ""}</em>
+                    </span>
+                    <span className="row">
+                      <span className="chip">{s.snapshots?.length || 0} 快照</span>
+                      <StatusBadge status={s.status} />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {ovErr && <Notice tone="err">{ovErr}</Notice>}
+      </OverviewPanel>
+
       <section className="panel grid">
         <h3>按 attempt 加载</h3>
         <div className="row">
@@ -809,7 +1116,7 @@ export function ReplayPage() {
             onChange={(e) => setAttemptId(e.target.value)}
             placeholder="粘贴学生返回的 attemptId"
           />
-          <button onClick={loadTimeline} disabled={busy || !attemptId.trim()}>查看时间线</button>
+          <button onClick={() => loadTimeline()} disabled={busy || !attemptId.trim()}>查看时间线</button>
           <button className="secondary" onClick={loadSim} disabled={busy || !attemptId.trim()}>拉取相似证据</button>
         </div>
         {err && <Notice tone="err">{err}</Notice>}
@@ -819,7 +1126,7 @@ export function ReplayPage() {
       <div className="cols">
         <section className="panel grid">
           <h3>版本时间线</h3>
-          {!timeline && <p className="empty-hint">输入 attemptId 后加载时间线。</p>}
+          {!timeline && <p className="empty-hint">点选上方 attempt 或输入 attemptId 后加载时间线。</p>}
           {timeline && (
             <>
               <ol className="timeline">

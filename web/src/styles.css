@@ -212,6 +212,7 @@ a:hover { color: var(--accent-hover); }
   border: 1px solid color-mix(in srgb, var(--line) 80%, white);
   border-radius: var(--radius);
   padding: 20px 22px;
+  box-shadow: 0 1px 2px rgba(18, 38, 58, 0.04), 0 10px 28px -20px rgba(18, 38, 58, 0.28);
 }
 .grid { display: grid; gap: 16px; }
 .grid.two { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
@@ -311,7 +312,15 @@ h3 { font-size: 1.12rem; margin-bottom: 6px; }
 h4 { font-size: 0.95rem; margin: 12px 0 6px; }
 
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-.page-head h2 { margin-bottom: 4px; }
+.page-head h2 { margin-bottom: 4px; position: relative; padding-bottom: 8px; }
+.page-head h2::after {
+  content: "";
+  position: absolute;
+  left: 0; bottom: 0;
+  width: 46px; height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), #4fb3a2);
+}
 .guard .chip {
   background: rgba(31, 122, 107, 0.08);
   border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
@@ -568,6 +577,87 @@ h4 { font-size: 0.95rem; margin: 12px 0 6px; }
 details.raw { font-size: 0.85rem; }
 details.raw summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
 details.raw pre { margin-top: 8px; }
+
+/* ---- 首屏只读概览可视化（ov- 前缀） ---- */
+.panel.ov {
+  background: linear-gradient(180deg, rgba(215, 239, 233, 0.4), var(--surface) 130px);
+}
+.ov-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ov-head h3 { margin: 0; }
+.ov-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.ov-card {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 12px 14px 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.ov-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), #4fb3a2);
+}
+.ov-card.warn::before { background: linear-gradient(90deg, #d9901b, #e8b45a); }
+.ov-card.err::before { background: linear-gradient(90deg, var(--danger), #d96a5f); }
+.ov-card .lbl { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.ov-card b { font-family: var(--font-brand); font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.15; }
+.ov-card .hint { font-size: 0.74rem; color: var(--muted); }
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.ov-grid h4 { margin: 0 0 8px; }
+.ov-empty {
+  margin: 0;
+  padding: 16px 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.88rem;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.hist { display: flex; gap: 10px; height: 132px; }
+.hist-col {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px;
+  justify-items: center;
+}
+.hist-col .n { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.hist-track { width: 100%; max-width: 46px; height: 100%; display: flex; align-items: flex-end; }
+.hist-col .bar {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #3d9c8b, var(--accent));
+  transition: height 0.3s ease;
+}
+.hist-col.zero .bar { background: #e3eaef; }
+.hist-col .lbl { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+
+.hbars { display: grid; gap: 8px; align-content: start; }
+.hbar {
+  display: grid;
+  grid-template-columns: minmax(84px, 140px) 1fr auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.84rem;
+}
+.hbar .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.hbar .track { height: 8px; border-radius: 999px; background: #e3eaef; overflow: hidden; }
+.hbar .fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.3s ease; }
+.hbar .track.warn .fill { background: #d9901b; }
+.hbar .track.err .fill { background: var(--danger); }
+.hbar b { font-size: 0.82rem; font-family: var(--font-brand); }
+
+.spark { width: 100%; height: 60px; display: block; }
 
 @media (max-width: 900px) {
   .vlist li { grid-template-columns: 100px 1fr; }

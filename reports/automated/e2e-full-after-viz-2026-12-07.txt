@@ -1,0 +1,22 @@
+(node:25439) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 9 tests using 3 workers
+
+(node:25448) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:25449) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:25450) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓  1 e2e/core.spec.ts:13:1 › browser verifies the server session before opening the teacher workspace (612ms)
+  ✓  4 e2e/core.spec.ts:26:1 › server-enforced class isolation hides another class (46ms)
+  ✓  5 e2e/core.spec.ts:43:1 › published assignment is submitted, graded asynchronously, and keeps the teacher-defined score (200ms)
+  ✓  2 e2e/workspace-nav.spec.ts:11:1 › teacher sidebar navigates across sections from a section page (1.1s)
+  ✓  6 e2e/workspace-nav.spec.ts:29:1 › student sidebar navigates across sections from a section page (1.4s)
+  ✓  7 e2e/workspace-nav.spec.ts:47:1 › logout returns to login even when the session is already invalid (1.3s)
+  ✓  8 e2e/workspace-nav.spec.ts:65:1 › unauthenticated deep link redirects to login (152ms)
+  ✓  3 e2e/tutoring.spec.ts:15:1 › student practice, review progress and tutoring survive session reads (9.9s)
+  ✓  9 e2e/tutoring.spec.ts:93:1 › teacher restores a closed interaction and sees five anonymous answers clustered (8.4s)
+
+  9 passed (18.9s)
