@@ -227,7 +227,7 @@ export function TeacherHome() {
         <p className="workspace-sub">内容生产 · 评价分析 · 班级洞察</p>
         <nav className="workspace-nav">
           {teacherLinks.map(([to, label]) => (
-            <Link key={to} to={to}>{label}</Link>
+            <Link key={to} to={`/teacher/${to}`}>{label}</Link>
           ))}
         </nav>
       </aside>

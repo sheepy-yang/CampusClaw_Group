@@ -127,8 +127,12 @@ function Shell({ children }: { children: React.ReactNode }) {
               href="/"
               onClick={async (e) => {
                 e.preventDefault();
-                await logout();
-                window.location.assign("/");
+                try {
+                  await logout();
+                } finally {
+                  clearSession();
+                  window.location.assign("/");
+                }
               }}
             >
               退出

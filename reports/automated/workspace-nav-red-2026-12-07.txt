@@ -1,0 +1,124 @@
+
+> campusclaw-web@0.0.0 e2e
+> playwright test workspace-nav
+
+(node:17066) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:17073) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✘  1 e2e/workspace-nav.spec.ts:11:1 › teacher sidebar navigates across sections from a section page (9.4s)
+(node:17152) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✘  2 e2e/workspace-nav.spec.ts:29:1 › student sidebar navigates across sections from a section page (6.4s)
+(node:17192) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✘  3 e2e/workspace-nav.spec.ts:47:1 › logout returns to login even when the session is already invalid (11.4s)
+(node:17249) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓  4 e2e/workspace-nav.spec.ts:65:1 › unauthenticated deep link redirects to login (186ms)
+
+
+  1) e2e/workspace-nav.spec.ts:11:1 › teacher sidebar navigates across sections from a section page 
+
+    Error: [2mexpect([22m[31mpage[39m[2m).[22mtoHaveURL[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Expected pattern: [32m/\/teacher\/review$/[39m
+    Received string:  [31m"http://127.0.0.1:18088/teacher/grade/review"[39m
+    Timeout: 5000ms
+
+    Call log:
+    [2m  - Expect "toHaveURL" with timeout 5000ms[22m
+    [2m    9 × unexpected value "http://127.0.0.1:18088/teacher/grade/review"[22m
+
+
+      14 |   await expect(page).toHaveURL(/\/teacher\/grade$/);
+      15 |   await page.getByRole("link", { name: "班级讲评" }).click();
+    > 16 |   await expect(page).toHaveURL(/\/teacher\/review$/);
+         |                      ^
+      17 |   await expect(page.getByRole("heading", { name: "班级讲评" })).toBeVisible();
+      18 |   await expect(page.getByText("从左侧选择一项技能开始。")).toHaveCount(0);
+      19 | });
+        at /Users/yjw/Desktop/课程/31互联网/CampusClaw_Group/web/e2e/workspace-nav.spec.ts:16:22
+
+    Error Context: test-results/workspace-nav-teacher-side-79dce-ections-from-a-section-page/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workspace-nav-teacher-side-79dce-ections-from-a-section-page/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workspace-nav-teacher-side-79dce-ections-from-a-section-page/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) e2e/workspace-nav.spec.ts:29:1 › student sidebar navigates across sections from a section page 
+
+    Error: [2mexpect([22m[31mpage[39m[2m).[22mtoHaveURL[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Expected pattern: [32m/\/student\/multimodal$/[39m
+    Received string:  [31m"http://127.0.0.1:18088/student/attempt/multimodal"[39m
+    Timeout: 5000ms
+
+    Call log:
+    [2m  - Expect "toHaveURL" with timeout 5000ms[22m
+    [2m    9 × unexpected value "http://127.0.0.1:18088/student/attempt/multimodal"[22m
+
+
+      25 |   await expect(page).toHaveURL(/\/student\/attempt$/);
+      26 |   await page.getByRole("link", { name: "主观题图片提交" }).click();
+    > 27 |   await expect(page).toHaveURL(/\/student\/multimodal$/);
+         |                      ^
+      28 |   await expect(page.getByRole("heading", { name: "主观题文本 / 手写图片提交" })).toBeVisible();
+      29 |   await expect(page.getByText("从左侧选择一项学习活动。")).toHaveCount(0);
+      30 | });
+        at /Users/yjw/Desktop/课程/31互联网/CampusClaw_Group/web/e2e/workspace-nav.spec.ts:27:22
+
+    Error Context: test-results/workspace-nav-student-side-33184-ections-from-a-section-page/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workspace-nav-student-side-33184-ections-from-a-section-page/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workspace-nav-student-side-33184-ections-from-a-section-page/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) e2e/workspace-nav.spec.ts:47:1 › logout returns to login even when the session is already invalid 
+
+    Error: [2mexpect([22m[31mpage[39m[2m).[22mtoHaveURL[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Expected pattern: [32m/\/$/[39m
+    Received string:  [31m"http://127.0.0.1:18088/teacher"[39m
+    Timeout: 10000ms
+
+    Call log:
+    [2m  - Expect "toHaveURL" with timeout 10000ms[22m
+    [2m    14 × unexpected value "http://127.0.0.1:18088/teacher"[22m
+
+
+      35 |   await page.evaluate(() => localStorage.setItem("campusclaw_token", "stale-revoked-token"));
+      36 |   await page.getByRole("link", { name: "退出" }).click();
+    > 37 |   await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
+         |                      ^
+      38 |   await expect(page.getByRole("button", { name: "登录", exact: true })).toBeVisible();
+      39 |   expect(await page.evaluate(() => localStorage.getItem("campusclaw_token"))).toBeNull();
+      40 | });
+        at /Users/yjw/Desktop/课程/31互联网/CampusClaw_Group/web/e2e/workspace-nav.spec.ts:37:22
+
+    Error Context: test-results/workspace-nav-logout-retur-f6696--session-is-already-invalid/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workspace-nav-logout-retur-f6696--session-is-already-invalid/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workspace-nav-logout-retur-f6696--session-is-already-invalid/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    e2e/workspace-nav.spec.ts:11:1 › teacher sidebar navigates across sections from a section page ─
+    e2e/workspace-nav.spec.ts:29:1 › student sidebar navigates across sections from a section page ─
+    e2e/workspace-nav.spec.ts:47:1 › logout returns to login even when the session is already invalid 
+  1 passed (34.0s)

@@ -1,0 +1,17 @@
+
+> campusclaw-web@0.0.0 e2e
+> playwright test workspace-nav
+
+(node:17937) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:17948) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓  1 e2e/workspace-nav.spec.ts:11:1 › teacher sidebar navigates across sections from a section page (2.1s)
+  ✓  2 e2e/workspace-nav.spec.ts:29:1 › student sidebar navigates across sections from a section page (1.4s)
+  ✓  3 e2e/workspace-nav.spec.ts:47:1 › logout returns to login even when the session is already invalid (1.4s)
+  ✓  4 e2e/workspace-nav.spec.ts:65:1 › unauthenticated deep link redirects to login (144ms)
+
+  4 passed (5.8s)

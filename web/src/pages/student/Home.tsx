@@ -213,7 +213,7 @@ export function StudentHome() {
         <p className="workspace-sub">练习 · 辅导 · 过程回看</p>
         <nav className="workspace-nav">
           {studentLinks.map(([to, label]) => (
-            <Link key={to} to={to}>{label}</Link>
+            <Link key={to} to={`/student/${to}`}>{label}</Link>
           ))}
         </nav>
       </aside>

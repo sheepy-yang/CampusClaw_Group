@@ -1,0 +1,54 @@
+
+> campusclaw-web@0.0.0 e2e
+> playwright test workspace-nav
+
+(node:17660) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:17668) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓  1 e2e/workspace-nav.spec.ts:11:1 › teacher sidebar navigates across sections from a section page (1.8s)
+  ✓  2 e2e/workspace-nav.spec.ts:29:1 › student sidebar navigates across sections from a section page (1.4s)
+  ✘  3 e2e/workspace-nav.spec.ts:47:1 › logout returns to login even when the session is already invalid (10.8s)
+(node:17738) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓  4 e2e/workspace-nav.spec.ts:65:1 › unauthenticated deep link redirects to login (293ms)
+
+
+  1) e2e/workspace-nav.spec.ts:47:1 › logout returns to login even when the session is already invalid 
+
+    Error: [2mexpect([22m[31mpage[39m[2m).[22mtoHaveURL[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Expected pattern: [32m/\/$/[39m
+    Received string:  [31m"http://127.0.0.1:18088/teacher"[39m
+    Timeout: 10000ms
+
+    Call log:
+    [2m  - Expect "toHaveURL" with timeout 10000ms[22m
+    [2m    14 × unexpected value "http://127.0.0.1:18088/teacher"[22m
+
+
+      35 |   await page.evaluate(() => localStorage.setItem("campusclaw_token", "stale-revoked-token"));
+      36 |   await page.getByRole("link", { name: "退出" }).click();
+    > 37 |   await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
+         |                      ^
+      38 |   await expect(page.getByRole("button", { name: "登录", exact: true })).toBeVisible();
+      39 |   expect(await page.evaluate(() => localStorage.getItem("campusclaw_token"))).toBeNull();
+      40 | });
+        at /Users/yjw/Desktop/课程/31互联网/CampusClaw_Group/web/e2e/workspace-nav.spec.ts:37:22
+
+    Error Context: test-results/workspace-nav-logout-retur-f6696--session-is-already-invalid/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/workspace-nav-logout-retur-f6696--session-is-already-invalid/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/workspace-nav-logout-retur-f6696--session-is-already-invalid/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e/workspace-nav.spec.ts:47:1 › logout returns to login even when the session is already invalid 
+  3 passed (16.5s)
