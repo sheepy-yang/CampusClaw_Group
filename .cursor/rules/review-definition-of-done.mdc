@@ -13,3 +13,13 @@ alwaysApply: true
 - 未通过的任务保持未勾选；例外必须记录范围、风险、负责人和补齐条件。
 - 每位成员保留本人 OpenSpec、实现、测试和评审证据，不以截图代替仓库记录。
 - Agent 不执行任何 Git 或 GitHub 命令；由提交人根据检查结果亲自完成分支、提交、标签与推送。
+
+## AI 生成代码七类核查清单（与 `AGENTS.md` 同源）
+
+1. **接口入口**（脚本）：核查参数校验、401/403/404 与错误结构；执行 `cd api && go test ./internal/content ./internal/teaching ./internal/httpserver -count=1` 与 `make e2e`。
+2. **业务逻辑**（AI 自审 + 脚本）：对照 `openspec/changes/*/specs/` 核查状态流转、引用冻结与输出校验；执行 `make check`。
+3. **数据库**（脚本）：核查迁移可重入、索引与事务回滚；独立 `_test` 库执行 `make check-db`。
+4. **公共函数**（脚本）：核查边界值、格式与覆盖率下限；执行 `make check-format` 与 `make check-coverage`。
+5. **错误处理**（脚本）：核查配置畸形、模型失败、故障注入与 Redis 恢复不留脏状态；执行 `make check`、`make check-env` 及 Redis 恢复测试。
+6. **安全**（脚本 + 人工确认）：核查密钥、依赖漏洞、越权与注入反例；执行 `make check-security`，人工确认结论须沉淀为新规则或新用例。
+7. **性能**（脚本）：核查并发读路径与检索延迟/错误率/吞吐门槛；执行 `make load-smoke` 与 `tests/load/core-paths.js`，结果记入 `reports/bench.md`。
