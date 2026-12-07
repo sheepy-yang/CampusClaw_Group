@@ -39,3 +39,11 @@ The following must be completed by group members:
 - Screenshots of the deployed core paths and failure paths.
 
 Use `reports/human-evidence/template.md`; leave an item explicitly pending until authentic evidence exists.
+
+## 杨瑾文评测证据索引（2026-12-07 归档）
+
+- `automated/yang-frontend-io-results-2026-12-07.{jsonl,md}`：24/24 前端同路径 HTTP 输入/输出（`TestFrontendIOSummary`，登录凭据已脱敏）。
+- `automated/yang-llm-case-results-2026-12-07.{jsonl,md}` 与 `automated/yang-llm-test-cases-2026-12-07.jsonl`：78/78 测试条例执行（http-gateway，调 Chat 31）；重跑说明见 `automated/yang-llm-case-rerun-2026-12-07.md`。
+- `automated/yang-llm-output-results-2026-12-07.{jsonl,md}`：6/6 调模型结果汇总（offline-demo 网关；真实网关证据见上条 78/78 与 `review-07.md`）。
+- `automated/e2e-full-after-*-2026-12-07.txt`：各增量后的全量 Playwright 回归（nav 9 → replay 12 → layout 13 → feedback 15）。
+- `human-evidence/`：browser-walkthrough、viz-overview、replay-fix、student-feedback 四组截图与走查记录（红→绿对照含崩溃复现）。
