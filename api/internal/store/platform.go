@@ -390,6 +390,19 @@ func (m *Memory) ClaimIdempotency(actorID, operation, key, payloadHash, taskID s
 	return task, false, nil
 }
 
+func (m *Memory) ReleaseIdempotency(actorID, operation, key string) {
+	composite := actorID + "\x00" + operation + "\x00" + key
+	if m.persistenceStore().enabled() {
+		m.persistenceStore().releaseIdempotency(composite)
+	}
+	m.mu.Lock()
+	if taskID, ok := m.Idempotency[composite]; ok {
+		delete(m.Idempotency, composite)
+		delete(m.Tasks, taskID)
+	}
+	m.mu.Unlock()
+}
+
 func (m *Memory) AppendMistake(mistake Mistake) error {
 	m.mu.RLock()
 	for _, existing := range m.Mistakes {

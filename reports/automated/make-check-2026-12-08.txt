@@ -1,0 +1,90 @@
+filled demo defaults into .env
+Change '2026-10-28-bootstrap-project-skeleton' is valid
+Change 'yang-evaluation-core' is valid
+Change '2026-11-05-learning-state-review-path' is valid
+Change '2026-11-06-campusclaw-core-paths' is valid
+Change '2026-11-06-content-production-classroom' is valid
+Change '2026-12-04-secret-scan-evidence' is valid
+Change '2026-12-04-test-model-isolation' is valid
+Change '2026-12-04-env-initialization' is valid
+Change '2026-12-04-review-path-offline-output' is valid
+Change '2026-12-04-mysql-rollback-verification' is valid
+Change '2026-12-04-coverage-gate' is valid
+Change '2026-12-04-performance-gate' is valid
+Change '2026-12-04-database-check' is valid
+Change '2026-12-04-ci-format-gate' is valid
+Change '2026-12-04-empty-vector-collection-search' is valid
+Change '2026-12-04-seed-material-integrity' is valid
+Change '2026-12-04-review-path-invalid-retry' is valid
+Change '2026-12-04-content-citation-prompt' is valid
+Change '2026-12-04-dependency-risk-audit' is valid
+Change '2026-12-05-go-toolchain-security' is valid
+Change '2026-12-07-workspace-nav-logout' is valid
+Change '2026-12-07-replay-deeplink-null-snapshots' is valid
+Change '2026-12-07-evaluation-overview-viz' is valid
+npx --yes @apidevtools/swagger-cli@4.0.4 validate docs/openapi.yaml
+docs/openapi.yaml is valid
+cd api && go test ./...
+?   	github.com/sheepy-yang/CampusClaw_Group/api/cmd/server	[no test files]
+?   	github.com/sheepy-yang/CampusClaw_Group/api/cmd/worker	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/agent	0.690s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/auth	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/config	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/content	1.259s
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/domain	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/gateway	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/health	(cached)
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/httpapi	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/httpserver	1.515s
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/mcpclient	[no test files]
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/metrics	[no test files]
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/objectstore	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/platform	2.643s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/queue	1.933s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/security	3.478s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/store	2.992s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching	4.089s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching/modules/evaluation	5.059s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/tutoring	5.713s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/vectorstore	4.502s
+cd api && go vet ./...
+cd mcp-teaching-tools && go test ./...
+?   	github.com/sheepy-yang/CampusClaw_Group/mcp-teaching-tools/cmd/server	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/mcp-teaching-tools/internal/config	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/mcp-teaching-tools/internal/mcp	(cached)
+cd mcp-teaching-tools && go vet ./...
+npm --prefix web ci
+
+added 35 packages, and audited 36 packages in 2s
+
+9 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm --prefix web run build
+
+> campusclaw-web@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.6 building client environment for production...
+transforming...
+✓ 34 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.73 kB │ gzip:  0.40 kB
+dist/assets/index-BruFvHi3.css   16.87 kB │ gzip:  4.38 kB
+dist/assets/index-jkdOo4eN.js   271.36 kB │ gzip: 82.17 kB
+
+✓ built in 353ms
+npm --prefix web audit --audit-level=high
+found 0 vulnerabilities
+docker compose config --quiet
+bash ./scripts/test-fill-env-defaults.sh
+environment initialization regression passed
+python scripts/check_coverage.py
+api total: 58.4% (floor 50.0%)
+api internal/content: 71.3% (floor 60.0%)
+api internal/tutoring: 68.8% (floor 65.0%)
+api internal/teaching/modules/evaluation: 74.1% (floor 70.0%)
+mcp-teaching-tools total: 72.6% (floor 70.0%)
+mcp-teaching-tools internal/mcp: 79.5% (floor 75.0%)

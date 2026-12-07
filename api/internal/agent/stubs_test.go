@@ -95,3 +95,14 @@ func TestDefaultTutorAgentHandlesNilLLMResponse(t *testing.T) {
 		t.Fatal("nil model response should return an error")
 	}
 }
+
+func TestDefaultVirtualStudentAgentDoesNotFabricateDialogueForRealModel(t *testing.T) {
+	llm := &fixedGateway{response: &gateway.ChatResponse{RawJSON: map[string]any{}, Model: "gpt-real"}}
+	result, err := (&DefaultVirtualStudentAgent{LLM: llm}).Simulate(context.Background(), "lesson-1", []string{"一般"}, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := result.Payload["dialogue"]; exists {
+		t.Fatalf("real model empty output must not be replaced with hardcoded demo dialogue: %#v", result.Payload)
+	}
+}

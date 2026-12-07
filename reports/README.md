@@ -47,4 +47,4 @@ Use `reports/human-evidence/template.md`; leave an item explicitly pending until
 - `automated/yang-llm-output-results-2026-12-07.{jsonl,md}`：6/6 调模型结果汇总（offline-demo 网关；真实网关证据见上条 78/78 与 `review-07.md`）。
 - `automated/e2e-full-after-*-2026-12-07.txt`：各增量后的全量 Playwright 回归（nav 9 → replay 12 → layout 13）。
 - `human-evidence/`：browser-walkthrough、viz-overview、replay-fix、liu-cross-accept 四组截图与走查记录（红→绿对照含崩溃复现）。
-- `review-08.md`：刘恺骐对杨瑾文评价与队列模块的交叉验收记录（2026-12-08）。
+- `review-08.md`：刘恺骐对杨瑾文评价与队列模块的交叉验收记录（2026-12-08），最新全量门禁日志归档于 `automated/make-check-2026-12-08.txt`。

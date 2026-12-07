@@ -373,18 +373,51 @@ func handleListContents(w http.ResponseWriter, r *http.Request, p auth.Principal
 		return
 	}
 	raw := store.Default.ListContents(classID, skill)
+	if skill == string(SkillPreviewSheet) {
+		seen := make(map[string]struct{}, len(raw))
+		for _, item := range raw {
+			seen[item.ID] = struct{}{}
+		}
+		for _, legacy := range store.Default.ListContents(classID, "course_cards") {
+			if _, exists := seen[legacy.ID]; !exists {
+				raw = append(raw, legacy)
+			}
+		}
+	}
 	out := make([]any, 0, len(raw))
 	for _, item := range raw {
 		if p.Role == auth.RoleStudent && item.Status != "published" {
 			continue
 		}
 		if production, ok := item.Payload["contentProductionRecord"]; ok {
-			out = append(out, production)
+			if p.Role == auth.RoleStudent {
+				out = append(out, sanitizeStudentProductionRecord(production))
+			} else {
+				out = append(out, production)
+			}
 			continue
 		}
 		out = append(out, item)
 	}
 	writeJSON(w, r, http.StatusOK, out)
+}
+
+func sanitizeStudentProductionRecord(raw any) any {
+	encoded, err := json.Marshal(raw)
+	if err != nil {
+		return map[string]any{}
+	}
+	var record map[string]any
+	if err := json.Unmarshal(encoded, &record); err != nil {
+		return map[string]any{}
+	}
+	for _, secretKey := range []string{
+		"createdBy", "confirmedBy", "publishedBy", "lastReview", "usage",
+		"revision", "evidence", "frozenPayload", "idempotencyKey", "requestHash", "publishKey",
+	} {
+		delete(record, secretKey)
+	}
+	return record
 }
 
 func handleConfirm(w http.ResponseWriter, r *http.Request, p auth.Principal) {
@@ -410,7 +443,7 @@ func handlePublish(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 		return
 	}
 	if err := PublishContent(id); err != nil {
-		writeErr(w, r, http.StatusBadRequest, "BAD_REQUEST", err.Error())
+		writeErr(w, r, http.StatusConflict, "CONFLICT", err.Error())
 		return
 	}
 	deps.audit(p, "content.publish", map[string]any{"contentId": id})

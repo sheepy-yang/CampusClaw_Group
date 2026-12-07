@@ -35,7 +35,20 @@ func contentIdempotencyTask(scope string) string {
 	return "content-idem-" + store.Digest(scope)[:32]
 }
 
-func (r *StoreRepository) LookupIdempotency(_ context.Context, scope, requestHash string) (ContentRecord, bool, error) {
+func storeSkillName(kind agent.ProductionSkill) string {
+	switch kind {
+	case agent.SkillCourseCards:
+		return "preview_sheet"
+	case agent.SkillExercises:
+		return "proposition"
+	case agent.SkillLessonPlan:
+		return "lesson_plan"
+	default:
+		return string(kind)
+	}
+}
+
+func (r *StoreRepository) LookupIdempotency(ctx context.Context, scope, requestHash string) (ContentRecord, bool, error) {
 	task, ok := r.memory.GetTask(contentIdempotencyTask(scope))
 	if !ok {
 		return ContentRecord{}, false, nil
@@ -43,7 +56,7 @@ func (r *StoreRepository) LookupIdempotency(_ context.Context, scope, requestHas
 	if task.PayloadHash != requestHash {
 		return ContentRecord{}, false, ErrIdempotencyConflict
 	}
-	record, ok, err := r.Get(context.Background(), task.ObjectID)
+	record, ok, err := r.Get(ctx, task.ObjectID)
 	return record, ok, err
 }
 
@@ -53,6 +66,8 @@ func (r *StoreRepository) CreateOrGet(
 	scope string,
 	requestHash string,
 ) (ContentRecord, bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	taskID := contentIdempotencyTask(scope)
 	task, duplicate, err := r.memory.ClaimIdempotency(scope, "content", "generation", requestHash, taskID)
 	if errors.Is(err, store.ErrConflict) {
@@ -80,12 +95,13 @@ func (r *StoreRepository) CreateOrGet(
 	record.IdempotencyKey = scope
 	record.RequestHash = requestHash
 	if err := r.save(record); err != nil {
+		r.memory.ReleaseIdempotency(scope, "content", "generation")
 		return ContentRecord{}, false, err
 	}
 	task.ClassID = record.ClassID
 	task.UserID = record.CreatedBy
 	task.ObjectID = record.ID
-	task.Skill = string(record.Kind)
+	task.Skill = storeSkillName(record.Kind)
 	task.Status = "succeeded"
 	r.memory.SaveTask(task)
 	if err := r.memory.EnsureTaskDurable(task.ID); err != nil {
@@ -154,7 +170,7 @@ func (r *StoreRepository) save(record ContentRecord) error {
 		return err
 	}
 	r.memory.SaveContent(store.ContentRecord{
-		ID: record.ID, Skill: string(record.Kind), ClassID: record.ClassID, Status: string(record.Status),
+		ID: record.ID, Skill: storeSkillName(record.Kind), ClassID: record.ClassID, Status: string(record.Status),
 		Payload:   map[string]any{"contentProductionRecord": value},
 		CreatedAt: record.CreatedAt, UpdatedAt: record.UpdatedAt,
 	})

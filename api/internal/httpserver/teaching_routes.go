@@ -68,6 +68,8 @@ func (h *teachingHTTPHandler) virtualClassroom(w http.ResponseWriter, r *http.Re
 			httpapi.WriteError(w, r, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
 		case errors.Is(err, teaching.ErrPipelineNotFound):
 			httpapi.WriteError(w, r, http.StatusNotFound, "NOT_FOUND", "lesson plan or previous simulation not found")
+		case errors.Is(err, teaching.ErrPipelineForbidden):
+			httpapi.WriteError(w, r, http.StatusForbidden, "SKILL_DISABLED", "virtual_classroom skill is disabled for this class")
 		case errors.Is(err, teaching.ErrPipelineConflict):
 			httpapi.WriteError(w, r, http.StatusConflict, "CONFLICT", err.Error())
 		default:

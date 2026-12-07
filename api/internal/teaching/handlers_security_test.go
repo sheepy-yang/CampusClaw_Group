@@ -177,3 +177,72 @@ func TestClassReviewHandlerUsesStoredSubmissionsAsEvidence(t *testing.T) {
 		t.Fatalf("status=%d jobs=%d body=%s", response.Code, jobs.calls, response.Body)
 	}
 }
+
+func TestStudentPreviewListRedactsProductionMetadataAndPublishConflict(t *testing.T) {
+	original := store.Default
+	store.Default = store.New()
+	t.Cleanup(func() { store.Default = original })
+	now := time.Now().UTC()
+
+	for _, rec := range []store.ContentRecord{
+		{
+			ID: "preview-prod-1", Skill: string(SkillPreviewSheet), ClassID: "class-demo", Status: "published",
+			Payload: map[string]any{
+				"contentProductionRecord": map[string]any{
+					"id": "preview-prod-1", "kind": "course_cards", "status": "published",
+					"payload":   map[string]any{"title": "预习单 A"},
+					"createdBy": "tea-1", "confirmedBy": "tea-1", "publishedBy": "tea-1",
+					"evidence":       []any{map[string]any{"materialId": "mat-1"}},
+					"frozenPayload":  map[string]any{"internal": true},
+					"idempotencyKey": "idem-secret", "requestHash": "hash-secret", "publishKey": "pub-secret",
+					"lastReview": map[string]any{"passed": true}, "usage": map[string]any{"totalTokens": 100}, "revision": 2,
+				},
+			},
+			CreatedAt: now,
+		},
+		{
+			ID: "preview-legacy-1", Skill: "course_cards", ClassID: "class-demo", Status: "published",
+			Payload: map[string]any{
+				"contentProductionRecord": map[string]any{
+					"id": "preview-legacy-1", "kind": "course_cards", "status": "published",
+					"payload":        map[string]any{"title": "兼容旧记录"},
+					"idempotencyKey": "legacy-secret",
+				},
+			},
+			CreatedAt: now,
+		},
+		{
+			ID: "sim-unconfirmed", Skill: string(SkillVirtualClassroom), ClassID: "class-demo", Status: "pending",
+			Payload: map[string]any{"label": "演练"}, CreatedAt: now,
+		},
+	} {
+		store.Default.SaveContent(rec)
+	}
+
+	student := auth.Principal{UserID: "stu-1", ClassID: "class-demo", Role: auth.RoleStudent}
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/classes/class-demo/contents?skill=preview_sheet", nil)
+	req.SetPathValue("classID", "class-demo")
+	res := httptest.NewRecorder()
+	handleListContents(res, req, student)
+	if res.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", res.Code, res.Body)
+	}
+	body := res.Body.String()
+	if !strings.Contains(body, "preview-prod-1") || !strings.Contains(body, "preview-legacy-1") {
+		t.Fatalf("expected both preview records in list: %s", body)
+	}
+	for _, secret := range []string{"idem-secret", "hash-secret", "pub-secret", "legacy-secret", "frozenPayload", "lastReview", "createdBy", "evidence"} {
+		if strings.Contains(body, secret) {
+			t.Fatalf("student preview list leaked %q: %s", secret, body)
+		}
+	}
+
+	teacher := auth.Principal{UserID: "tea-1", ClassID: "class-demo", Role: auth.RoleTeacher}
+	pubReq := httptest.NewRequest(http.MethodPost, "/api/v1/contents/sim-unconfirmed/publish", nil)
+	pubReq.SetPathValue("id", "sim-unconfirmed")
+	pubRes := httptest.NewRecorder()
+	handlePublish(pubRes, pubReq, teacher)
+	if pubRes.Code != http.StatusConflict {
+		t.Fatalf("premature publish status = %d, want 409; body=%s", pubRes.Code, pubRes.Body)
+	}
+}

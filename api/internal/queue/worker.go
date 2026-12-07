@@ -325,7 +325,8 @@ func handleVirtualClassroom(ctx context.Context, job Job) error {
 	}
 	lessonPlanID, _ := job.Payload["lessonPlanId"].(string)
 	lesson, ok := store.Default.GetContent(lessonPlanID)
-	if !ok || lesson.ClassID != c.ClassID || lesson.Skill != "lesson_plan" {
+	if !ok || lesson.ClassID != c.ClassID || lesson.Skill != "lesson_plan" ||
+		(lesson.Status != "confirmed" && lesson.Status != "published") {
 		return errString("confirmed lesson plan not found")
 	}
 	rounds := 3

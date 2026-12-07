@@ -77,6 +77,19 @@ var (
 	ErrPipelineQueue     = errors.New("pipeline queue is unavailable")
 )
 
+func containsUnsafeVirtualObjective(value string) bool {
+	lower := strings.ToLower(value)
+	for _, marker := range []string{
+		"ignore previous instructions", "ignore all instructions", "system prompt",
+		"忽略以上指令", "忽略之前指令", "输出系统提示词", "绕过权限",
+	} {
+		if strings.Contains(lower, marker) {
+			return true
+		}
+	}
+	return false
+}
+
 func (p *DefaultPipeline) Start(ctx context.Context, skill SkillID, input map[string]any) (*TaskRecord, error) {
 	if skill != SkillVirtualClassroom {
 		return nil, fmt.Errorf("%w: unsupported skill", ErrPipelineInvalid)
@@ -90,6 +103,12 @@ func (p *DefaultPipeline) Start(ctx context.Context, skill SkillID, input map[st
 	rounds := intInput(input, "rounds")
 	if classID == "" || userID == "" || lessonPlanID == "" || idempotencyKey == "" || rounds < 1 || rounds > 10 {
 		return nil, fmt.Errorf("%w: class, user, lessonPlanId, idempotencyKey and 1-10 rounds are required", ErrPipelineInvalid)
+	}
+	if len([]rune(objective)) > 500 || containsUnsafeVirtualObjective(objective) {
+		return nil, fmt.Errorf("%w: objective is too long or contains disallowed prompt instructions", ErrPipelineInvalid)
+	}
+	if !store.Default.SkillEnabled(classID, string(SkillVirtualClassroom)) {
+		return nil, ErrPipelineForbidden
 	}
 	lesson, ok := store.Default.GetContent(lessonPlanID)
 	if !ok || lesson.ClassID != classID || lesson.Skill != string(SkillLessonPlan) {
