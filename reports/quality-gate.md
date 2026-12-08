@@ -1,4 +1,23 @@
-# Quality gate record — local runs and PR #1 (updated 2026-12-06)
+# Quality gate record — local runs, historical PRs and current rules (updated 2026-12-08)
+
+## Current enforced main rules and PR #2
+
+Saved GitHub API originals: [main rules](automated/main-rules-2026-12-08.json) and [PR #2 review](automated/pr-2-review-2026-12-08.json). Ruleset **28988876** requires a PR, one approving review, no non-fast-forward push, an up-to-date branch (`strict_required_status_checks_policy: true`), and successful `verify`, `security`, `containers`, `e2e` checks. The rule JSON establishes configuration, not a witnessed blocked merge. Bypass permissions have not been independently checked.
+
+PR [#2](https://github.com/sheepy-yang/CampusClaw_Group/pull/2) received non-author `NEVERLANDlpx` APPROVED at 2026-12-08 10:44:30 Beijing time, then `sheepy-yang` merged it at 11:10:48. [Pre-merge run 47882364697](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47882364697) and [post-merge run 47976751863](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47976751863) are recorded as four-check green; the saved PR JSON directly lists the four pre-merge SUCCESS conclusions. The post-merge run number and result are a member-confirmed historical record, not fields in those two JSON files.
+
+PR #1's failed [run 47509964531](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47509964531) found GO-2026-6859 in Go 1.27.3. Go 1.27.4 repaired it, followed by green [run 47514276033](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033) and post-merge [run 47521205546](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47521205546). At that time there was no proven enforced branch rule or formal human approval; this is historical CI red/green evidence, **not** evidence of a blocked merge.
+
+## PR #3: controlled required-check interception and recovery
+
+This was an explicitly labelled, reversible gate experiment on [PR #3](https://github.com/sheepy-yang/CampusClaw_Group/pull/3), not a natural business defect. No business logic or gate setting was changed. The temporary `api/internal/auth/gate_interception_test.go` called `t.Fatal("CONTROLLED_GATE_EXPERIMENT: remove before final merge")`.
+
+| Stage | Commit and observed checks | PR state and evidence |
+|---|---|---|
+| Red | `8265f4dd69b902db7ef544a8a6d9c5e6d1133040`; [run 48067749480](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/48067749480): required `verify` and `security` FAILURE (both job exit 2); `containers` and `e2e` SUCCESS. The [failure excerpt](automated/gate-red-failure.txt) identifies the controlled test in both failed jobs. | `mergeStateStatus=BLOCKED`, `reviewDecision=REVIEW_REQUIRED` in [red PR JSON](automated/gate-red-pr.json); [checks JSON](automated/gate-red-checks.json). [rules JSON](automated/gate-red-rules.json) lists both failures as required checks; the member also ran `gh pr checks 3 --required`. Both failed CI and missing approval were present. `BLOCKED` alone does not isolate which condition prevented merge. |
+| Recovery | Temporary test removed; `1841f4c65075829c47efdb418d3c6f90dafb90ab`; [run 48069845211](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/48069845211): `verify`, `security`, `containers`, `e2e` all SUCCESS in [checks JSON](automated/gate-green-checks.json). | [Green PR JSON](automated/gate-green-pr.json) still shows `BLOCKED` and `REVIEW_REQUIRED`: the final PR has no approval and has not been merged. Member's `Test-Path` returned False and `git diff --name-only origin/main...HEAD` showed only README, report and support evidence; these two command outputs were reported, not saved in the listed JSON files. |
+
+The experiment demonstrates a real required-check failure under the current rules and a green rerun after removing it. It does not independently establish that CI failure alone would have blocked an already-approved PR. The final non-author review and merge are pending. The completed chronology and remaining actions are in [gate-interception-plan.md](gate-interception-plan.md).
 
 ## Final remote evidence status
 
@@ -10,7 +29,7 @@
 | Post-fix remote CI | [Run 47514276033](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033), completed before merge: [verify](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203149), [security](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203283), [containers](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203302), [e2e](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203271) all **SUCCESS** | Actual four-job green result; individual completion timestamps not supplied |
 | Post-merge `main` push CI | `quality.yml`, branch `main`, head `13f7d22762f9cb3c131f74c556400e4fe2b0be95`: [run 47521205546](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47521205546), conclusion **SUCCESS**, created 2026-12-05T12:43:53Z | This is a separate run after merge, not the pre-merge PR gate |
 | Human PR review | `gh pr view`: empty `reviewDecision`; only a Copilot quota-exhausted `COMMENTED` review, no human `APPROVED` record | Any subsequent human review must carry its actual post-merge date |
-| `main` branch protection | Protection API returned HTTP 404; `rules/branches/main` returned `[]` | No protection rule or historical failed-merge interception established; CI red does not prove a blocked merge |
+| Historical `main` protection query during PR #1 | Protection API returned HTTP 404; `rules/branches/main` returned `[]` | Historical observation only; current ruleset 28988876 is documented above |
 
 The four jobs match `.github/workflows/quality.yml`. The member-provided GitHub CLI query confirms the four post-fix SUCCESS conclusions before merge. The CLI outputs for review and protection are negative evidence with the limits stated above; no screenshot is required. Earlier local failures and repairs in this file remain historical evidence.
 > **Final 2026-12-05 update:** The real-model teacher delivery limitation recorded below was resolved and durable persistence verified. See [final targeted recheck](automated/final-recheck-2026-12-05.md). Earlier failures remain historical evidence.
