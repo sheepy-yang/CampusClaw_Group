@@ -19,7 +19,7 @@ This was an explicitly labelled, reversible gate experiment on [PR #3](https://g
 
 The experiment demonstrates a real required-check failure under the current rules and a green rerun after removing it. It does not independently establish that CI failure alone would have blocked an already-approved PR. The final non-author review and merge are pending. The completed chronology and remaining actions are in [gate-interception-plan.md](gate-interception-plan.md).
 
-## Final remote evidence status
+## PR #1 historical remote evidence status
 
 | Item | Verifiable record | Limit |
 |---|---|---|
@@ -28,7 +28,7 @@ The experiment demonstrates a real required-check failure under the current rule
 | Fix | `33f6df5b596e4351d697d4f76d0950be78008289`: CI `verify`/`security` setup-go and API, Worker, MCP container build toolchains moved from Go 1.27.3 to 1.27.4 | Local and member-run security rechecks retained below |
 | Post-fix remote CI | [Run 47514276033](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033), completed before merge: [verify](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203149), [security](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203283), [containers](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203302), [e2e](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203271) all **SUCCESS** | Actual four-job green result; individual completion timestamps not supplied |
 | Post-merge `main` push CI | `quality.yml`, branch `main`, head `13f7d22762f9cb3c131f74c556400e4fe2b0be95`: [run 47521205546](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47521205546), conclusion **SUCCESS**, created 2026-12-05T12:43:53Z | This is a separate run after merge, not the pre-merge PR gate |
-| Human PR review | `gh pr view`: empty `reviewDecision`; only a Copilot quota-exhausted `COMMENTED` review, no human `APPROVED` record | Any subsequent human review must carry its actual post-merge date |
+| PR #1 human PR review | `gh pr view` at that time: empty `reviewDecision`; only a Copilot quota-exhausted `COMMENTED` review, no human `APPROVED` record | Historical PR #1 observation only; PR #2 later has the non-author approval recorded above |
 | Historical `main` protection query during PR #1 | Protection API returned HTTP 404; `rules/branches/main` returned `[]` | Historical observation only; current ruleset 28988876 is documented above |
 
 The four jobs match `.github/workflows/quality.yml`. The member-provided GitHub CLI query confirms the four post-fix SUCCESS conclusions before merge. The CLI outputs for review and protection are negative evidence with the limits stated above; no screenshot is required. Earlier local failures and repairs in this file remain historical evidence.

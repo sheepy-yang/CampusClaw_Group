@@ -6,6 +6,7 @@ import { MCPToolsPage } from "../../components/MCPTools";
 import { ReplayTimelineView, type Timeline } from "../../components/ReplayTimeline";
 import { AssistantPage, AssignmentsPage } from "./Learning";
 import { AdaptivePracticePage, ClassroomAnswerPage, ReviewPathPage, SocraticTutorPage } from "./Tutoring";
+import { FeedbackPage } from "./Feedback";
 
 function Preview() {
   return (
@@ -236,6 +237,7 @@ const studentLinks = [
   ["tutor", "追问式辅导"],
   ["classroom", "课堂互动"],
   ["mcp", "MCP 学习工具"],
+  ["feedback", "反馈与诊断"],
   ["attempt", "作答与回看"],
 ] as const;
 
@@ -262,6 +264,7 @@ export function StudentHome() {
           <Route path="tutor" element={<SocraticTutorPage />} />
           <Route path="classroom" element={<ClassroomAnswerPage />} />
           <Route path="mcp" element={<MCPToolsPage />} />
+          <Route path="feedback" element={<FeedbackPage />} />
           <Route path="attempt" element={<Attempt />} />
           <Route path="attempt/:attemptId" element={<AttemptReplay />} />
           <Route path="*" element={<p className="empty-hint">从左侧选择一项学习活动。</p>} />

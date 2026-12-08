@@ -22,3 +22,8 @@ Change：`2026-12-07-evaluation-overview-viz`（strict validation 通过）。
 - 概览只发 GET；讲评 5 人 / 诊断 3 条门槛、匿名化、发布冻结、verdict 恒 null 等既有规约未改动（生成/确认/发布/定分按钮原样保留）。
 - 回归：每任务 core+workspace-nav 7/7 绿；任务 5 全量 9/9 绿（`reports/automated/e2e-full-after-viz-2026-12-07.txt`）；`npm --prefix web run build` 每任务通过。
 - 局限：截图为窄视口全页取证（内置浏览器视口所限）；远程 CI 与人工教务审批 NOT RUN。
+
+## 2026-12-08 后续说明
+
+- 远程 CI 与 PR #2 非作者审核后来已完成，四项 CI 绿灯与审核记录见 [quality-gate.md](../../quality-gate.md)；PR #3 的受控红→绿记录亦见该文件。上述局限保留为 2026-12-07 当时状态。
+- 人工教务／教学适切性批准仍为 **NOT RUN**；远程门禁通过不替代真人审批。

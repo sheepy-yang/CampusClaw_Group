@@ -1,5 +1,7 @@
 # 个性化辅导与课堂互动验收路径
 
+> **顶部状态提示（2026-12-08）：** 本文件主体是 2026-12-01 历史维护记录，保留当时的失败与 NOT RUN 事实。当前辅导模块 E2E、真实模型走查和 CI 状态见 [reports/verification.md](../reports/verification.md)、[reports/review-07.md](../reports/review-07.md)、[reports/quality-gate.md](../reports/quality-gate.md)；不要把历史 NOT RUN 当作当前状态。
+
 ## 最终回归补充（2026-12-01）
 
 本轮不新增业务功能。修改 `api/internal/teaching/llm_case_catalog_test.go`：普通测试固定使用 `OfflineClient` 且不读取 `.env`、不写模型结果文件；只有显式设置 `CAMPUSCLAW_REAL_LLM_TEST=1` 才运行真实模型评测并保存结果。修改 `api/internal/teaching/pipeline_test.go`：虚拟课堂对话经过持久化后是 `[]any`，测试现在同时接受内存表示与持久化表示，仍要求恰好三轮且每轮含角色、话语、教师回应和教案依据。未修改其他组员的生产业务实现。新增 `web/e2e/tutoring.spec.ts`，覆盖学生练习与状态读取、复习步骤、追问答案释放，以及五名学生回答、教师关闭恢复和匿名聚类；该文件已由 Playwright `--list` 识别，但尚未在完整服务上执行。

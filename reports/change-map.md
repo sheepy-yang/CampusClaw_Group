@@ -24,3 +24,8 @@
 `Makefile` 聚合 14 项 change、环境、数据库、覆盖率、格式、安全和性能入口；`.github/workflows/quality.yml` 消费这些门禁；`README.md`、`reports/README.md`、`.gitignore` 跨越多个范围。建议四类文件整文件放入最后的集成提交，人工先看完整补丁。`memory.go`、`llm_output_summary_test.go`、`sql_schema_integration_test.go` 同时涉及 gofmt，按功能归组整文件暂存；若人工 diff 显示额外无关 hunk，再 `git add -p -- <路径>` 或合并相邻提交组。
 
 14 项独立 change 集中在既有 `change/2026-12-04-secret-scan-evidence` 分支，偏离 `CONTRIBUTING.md` 的 change 对应分支及独立审核建议。须在集成 PR 公开，并由至少一名非作者组员同意按 14 项规约逐项交叉审核。不得声称已有 14 个分支、独立 PR 或远程 CI 审核。远程 CI、分支保护、归档当前均为 NOT RUN。
+
+## 2026-12-08 后续说明
+
+- 上段是 2026-12-05 的历史结论。远程 CI、分支保护与 PR #2 人工审核后来已有证据：PR #2 由非作者批准并合并、四项 CI 通过，当前分支保护配置见 [quality-gate.md](quality-gate.md)；PR #3 的受控红→绿记录亦见该文件。这些后续事实不追改当时的流程偏差与 NOT RUN 记录。
+- OpenSpec 正式归档仍待干净机器复核及未勾选任务处理完成后再进行，当前**不能把归档标为完成**。核对方案见 [openspec-archive-plan.md](openspec-archive-plan.md)。

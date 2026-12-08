@@ -55,6 +55,8 @@ func RegisterEvaluationRoutesWithProduction(mux *http.ServeMux, production Produ
 	mux.HandleFunc("POST /api/v1/skills/class-review", teacherJSON(handleClassReview))
 	mux.HandleFunc("POST /api/v1/skills/diagnosis", teacherJSON(handleDiagnosis))
 	mux.HandleFunc("POST /api/v1/skills/diagnosis/{contentID}/release", teacherJSON(handleReleaseDiagnosis))
+	mux.HandleFunc("GET /api/v1/skills/diagnosis/mine", authJSON(handleStudentDiagnosisList))
+	mux.HandleFunc("GET /api/v1/skills/class-review/published", authJSON(handleStudentReviewList))
 
 	mux.HandleFunc("POST /api/v1/skills/answer-replay/snapshot", authJSON(handleSnapshot))
 	mux.HandleFunc("POST /api/v1/skills/answer-replay/meta", authJSON(handleAttemptMeta))

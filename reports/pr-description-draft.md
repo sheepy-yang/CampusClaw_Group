@@ -1,5 +1,7 @@
 # Integrate 14 validated engineering closeout changes
 
+> 历史草稿，已被 PR #2／PR #3 的实际记录取代；当前状态见 [quality-gate.md](quality-gate.md)（2026-12-08 状态提示）。以下原文保留，不代表当前远程门禁状态。
+
 ## 范围与流程说明
 
 本 PR 将 14 项已完成 strict validation 的工程收尾 OpenSpec change 集成提交。工作最初集中在 `change/2026-12-04-secret-scan-evidence` 单一分支，偏离项目建议的每 change 独立分支流程；请非作者组员按下方每项规约逐一交叉审核。此处没有声称曾存在 14 个独立 PR、远程审核或 CI 结果。

@@ -40,3 +40,8 @@ Change：`2026-12-07-replay-deeplink-null-snapshots`（strict validation 通过�
 ## 局限
 
 - 截图为内置浏览器窄视口全页取证；远程 CI、非作者 GitHub PR 评审与人工教务审批 NOT RUN。
+
+## 2026-12-08 后续说明
+
+- 远程 CI 与 PR #2 非作者审核后来已完成，四项 CI 绿灯与审核记录见 [quality-gate.md](../../quality-gate.md)；PR #3 的受控红→绿记录亦见该文件。上述局限保留为 2026-12-07 当时状态。
+- 人工教务／教学适切性批准仍为 **NOT RUN**；远程门禁通过不替代真人审批。

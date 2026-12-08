@@ -13,3 +13,8 @@
 - Observations (not module defects): the workspace sidebar relative-link defect also affects these pages and is being repaired under `openspec/changes/2026-12-07-workspace-nav-logout`; walkthrough navigation used 工作台 → section links. Adaptive grading intentionally requires exact/acceptable answers after normalization, so correct paraphrases can be graded conceptual errors — deterministic by design, recorded for pedagogical awareness.
 - Remaining limits: human pedagogical approval NOT RUN; remote CI and non-author GitHub PR review NOT RUN; walkthrough used demo seed data and one class. Earlier defect-driven reviews of this module remain in [review 03](review-03.md) and [review 05](review-05.md).
 - Replay: from `api`, `go test ./internal/tutoring/... ./internal/gateway/... ./internal/httpserver/... -count=1`; from `mcp-teaching-tools`, `go test ./... -count=1`; browser steps above against `make up` stack with real `.env`. These commands perform no Git or GitHub operations.
+
+## 2026-12-08 postscript
+
+- 上述远程 CI 与非作者 GitHub PR 审核的 NOT RUN 是 2026-12-07 的历史状态：两者后来均已在 [PR #2](https://github.com/sheepy-yang/CampusClaw_Group/pull/2) 完成，非作者审核记录与四项 CI 绿灯见 [quality-gate.md](quality-gate.md)。[PR #3](https://github.com/sheepy-yang/CampusClaw_Group/pull/3) 的受控红→绿记录亦见该文件。
+- Human pedagogical approval 仍为 **NOT RUN**。当时 walkthrough 使用 demo 种子数据、单一班级且顺序执行的限制不变；后续远程门禁通过不扩大该次真人走查的覆盖范围。

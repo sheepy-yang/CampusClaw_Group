@@ -1,5 +1,7 @@
 # 人工提交、集成 PR 与交叉审核操作指南（2026-12-05）
 
+> 历史草稿，已被 PR #2／PR #3 的实际记录取代；当前状态见 [quality-gate.md](quality-gate.md)（2026-12-08 状态提示）。以下原文保留，不代表当前远程门禁状态。
+
 **执行者：项目成员。Agent 未运行任何 Git/GitHub 命令。** 当前分支由提交人报告为 `change/2026-12-04-secret-scan-evidence`；本指南依据其完整 `git status --short --untracked-files=all`、本地源码/规约/CI 和[逐项对应表](change-map.md)。14 项 change 已集中在一个工作区，属于相对 `CONTRIBUTING.md` 的流程偏差。先让小组同意以一个集成 PR 逐项审查；不得补造不存在的独立分支或审核记录。
 
 ## 0. 开始前（PowerShell，均由成员执行）

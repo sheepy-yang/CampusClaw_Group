@@ -37,4 +37,5 @@ export const routeManifest: readonly RouteManifestItem[] = [
   { role: "student", path: "assignments", label: "已发布试卷 / 作业", capability: "assignments", owner: "公共" },
   { role: "student", path: "preview", label: "预习单", capability: "preview_sheet", owner: "刘恺骐" },
   { role: "student", path: "attempt", label: "作答与版本回看", capability: "answer_replay", owner: "杨瑾文" },
+  { role: "student", path: "feedback", label: "反馈与诊断", capability: "diagnosis", owner: "杨瑾文" },
 ];

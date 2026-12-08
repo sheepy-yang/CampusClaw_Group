@@ -1,0 +1,33 @@
+filled demo defaults into .env
+Change '2026-10-28-bootstrap-project-skeleton' is valid
+Change 'yang-evaluation-core' is valid
+Change '2026-11-05-learning-state-review-path' is valid
+Change '2026-11-06-campusclaw-core-paths' is valid
+Change '2026-11-06-content-production-classroom' is valid
+Change '2026-12-04-secret-scan-evidence' is valid
+Change '2026-12-04-test-model-isolation' is valid
+Change '2026-12-04-env-initialization' is valid
+Change '2026-12-04-review-path-offline-output' is valid
+Change '2026-12-04-mysql-rollback-verification' is valid
+Change '2026-12-04-coverage-gate' is valid
+Change '2026-12-04-performance-gate' is valid
+Change '2026-12-04-database-check' is valid
+Change '2026-12-04-ci-format-gate' is valid
+Change '2026-12-04-empty-vector-collection-search' is valid
+Change '2026-12-04-seed-material-integrity' is valid
+Change '2026-12-04-review-path-invalid-retry' is valid
+Change '2026-12-04-content-citation-prompt' is valid
+Change '2026-12-04-dependency-risk-audit' is valid
+Change '2026-12-05-go-toolchain-security' is valid
+Change '2026-12-07-workspace-nav-logout' is valid
+Change '2026-12-07-replay-deeplink-null-snapshots' is valid
+Change '2026-12-07-evaluation-overview-viz' is valid
+Change '2026-12-07-student-feedback-inbox' is valid
+npx --yes @apidevtools/swagger-cli@4.0.4 validate docs/openapi.yaml
+npm warn deprecated @apidevtools/swagger-cli@4.0.4: This package has been abandoned. Please switch to using the actively maintained @redocly/cli
+docs/openapi.yaml is valid
+cd api && go test ./...
+/bin/sh: go: command not found
+make: *** [test] Error 127
+
+MAKE_CHECK_EXIT=2

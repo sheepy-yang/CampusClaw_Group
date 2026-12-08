@@ -6,6 +6,7 @@
 - Actual result: exit 0; 100 requests, 100 successes, zero failures, failure rate 0, concurrency 10, measured batch duration 0.081 s, throughput 1240.51 requests/s. Latency: mean 6.03 ms, p50 5.20 ms, p95 10.94 ms, p99 15.89 ms, max 24.90 ms.
 - Gate: p95 at most 1500 ms, failure rate at most 1%, throughput at least 20 requests/s. All three passed. The small local batch is a smoke gate, not a capacity claim or real model performance estimate.
 - `python scripts/test_load_smoke.py` passed two test methods, including independent failures of each threshold. CI runs `make load-smoke` after full E2E; remote CI result is **NOT RUN**.
+- **2026-12-08 后续说明：** 远程 CI 后来在 PR #2 与 PR #3 已绿灯运行通过，实际记录见 [quality-gate.md](quality-gate.md)。本页性能数字仍为本地历史测量，保留原数字，不改写为远程 CI 性能结果。
 
 ## Real `.env` deployment, read-only load path
 
