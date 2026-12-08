@@ -21,7 +21,7 @@
 | `2026-12-04-seed-material-integrity` | Grounded demo material / seed material used for production | `api/internal/store/memory.go`；`reports/automated/content-live-2026-12-04.md` |
 | `2026-12-04-test-model-isolation` | Deterministic ordinary tests、Explicit real model evaluation | `api/internal/teaching/llm_output_summary_test.go`；`reports/review-02.md` |
 
-完整函数、测试、Scenario 和路径矩阵：[reports/change-map.md](reports/change-map.md)。
+完整函数、测试、Scenario 和路径矩阵：[change-map.md](change-map.md)。
 
 ## 本地验证（已执行，2026-12-05 最终复核）
 
@@ -34,7 +34,7 @@
 
 ## 请求交叉审核
 
-请至少一名非作者组员依 [reports/commit-review-guide.md](reports/commit-review-guide.md) 核查 14 项规约→代码→断言、鉴权/跨班/答案隐藏、模型引用与失败路径、MySQL/Redis、依赖漏洞、脱敏证据、README/CI 一致性。请记录具体意见和修复提交。真人教师还需核对演示教学内容的语义质量。
+请至少一名非作者组员依 [commit-review-guide.md](commit-review-guide.md) 核查 14 项规约→代码→断言、鉴权/跨班/答案隐藏、模型引用与失败路径、MySQL/Redis、依赖漏洞、脱敏证据、README/CI 一致性。请记录具体意见和修复提交。真人教师还需核对演示教学内容的语义质量。
 
 ## 远程门禁（提交人填写真实值）
 

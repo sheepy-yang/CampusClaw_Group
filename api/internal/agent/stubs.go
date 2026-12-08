@@ -125,7 +125,7 @@ func (a *DefaultVirtualStudentAgent) Simulate(ctx context.Context, lessonPlanID 
 	if payload == nil {
 		payload = map[string]any{}
 	}
-	if countObjectItems(payload["dialogue"]) == 0 {
+	if countObjectItems(payload["dialogue"]) == 0 && strings.HasPrefix(resp.Model, "offline-demo") {
 		dialogue := make([]map[string]any, 0, len(roles))
 		risks := make([]map[string]any, 0, len(roles))
 		for index, role := range roles {

@@ -2,7 +2,8 @@
 
 CHANGE_IDS := 2026-10-28-bootstrap-project-skeleton yang-evaluation-core 2026-11-05-learning-state-review-path 2026-11-06-campusclaw-core-paths 2026-11-06-content-production-classroom \
   2026-12-04-secret-scan-evidence 2026-12-04-test-model-isolation 2026-12-04-env-initialization 2026-12-04-review-path-offline-output \
-  2026-12-04-mysql-rollback-verification 2026-12-04-coverage-gate 2026-12-04-performance-gate 2026-12-04-database-check 2026-12-04-ci-format-gate 2026-12-04-empty-vector-collection-search 2026-12-04-seed-material-integrity 2026-12-04-review-path-invalid-retry 2026-12-04-content-citation-prompt 2026-12-04-dependency-risk-audit 2026-12-05-go-toolchain-security
+  2026-12-04-mysql-rollback-verification 2026-12-04-coverage-gate 2026-12-04-performance-gate 2026-12-04-database-check 2026-12-04-ci-format-gate 2026-12-04-empty-vector-collection-search 2026-12-04-seed-material-integrity 2026-12-04-review-path-invalid-retry 2026-12-04-content-citation-prompt 2026-12-04-dependency-risk-audit 2026-12-05-go-toolchain-security \
+  2026-12-07-workspace-nav-logout 2026-12-07-replay-deeplink-null-snapshots 2026-12-07-evaluation-overview-viz
 PYTHON ?= python
 
 help:
