@@ -1,0 +1,8 @@
+verify	Validate specifications, tests, frontend and Compose	2026-12-08T13:14:18.6668103Z --- FAIL: TestControlledRequiredCheckInterception (0.00s)
+verify	Validate specifications, tests, frontend and Compose	2026-12-08T13:14:18.6674225Z     gate_interception_test.go:6: CONTROLLED_GATE_EXPERIMENT: remove before final merge
+verify	Validate specifications, tests, frontend and Compose	2026-12-08T13:14:21.4858861Z make: *** [Makefile:54: test] Error 1
+verify	Validate specifications, tests, frontend and Compose	2026-12-08T13:14:21.4876693Z ##[error]Process completed with exit code 2.
+security	Run security gate	2026-12-08T13:13:55.1971027Z --- FAIL: TestControlledRequiredCheckInterception (0.00s)
+security	Run security gate	2026-12-08T13:13:55.1972404Z     gate_interception_test.go:6: CONTROLLED_GATE_EXPERIMENT: remove before final merge
+security	Run security gate	2026-12-08T13:13:56.0336957Z make: *** [Makefile:37: check-security] Error 1
+security	Run security gate	2026-12-08T13:13:56.0349696Z ##[error]Process completed with exit code 2.
