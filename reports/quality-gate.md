@@ -19,6 +19,12 @@ This was an explicitly labelled, reversible gate experiment on [PR #3](https://g
 
 The experiment demonstrates a real required-check failure under the current rules and a green rerun after removing it. It does not independently establish that CI failure alone would have blocked an already-approved PR. The final non-author review and merge are pending. The completed chronology and remaining actions are in [gate-interception-plan.md](gate-interception-plan.md).
 
+## PR #3 follow-up: student-feedback E2E clean-database failure
+
+After the controlled gate experiment, the required `e2e` job found a natural test-setup defect: `web/e2e/feedback.spec.ts` generated a class review for seeded assignment `asg-subjective-1`, but a clean CI database had fewer than five effective submissions. The server correctly returned `skipped=true`; the test failed at `expect(review.skipped).toBeFalsy()` and finished 14/15, including an identical retry. The member supplied the [failure excerpt](automated/e2e-ci-feedback-skipped-red-2026-12-08.txt); run URL and commit SHA remain pending.
+
+The test setup is now self-contained: it creates and publishes an assignment, submits it with five distinct demo students, polls each submission until `graded`, and only then requests the class review. A local full-suite run with CI's two-worker setting passed 15/15 ([green log](automated/e2e-full-after-student-feedback-ci-fix-2026-12-08.txt)). This is local green evidence only; the remote CI rerun and final PR #3 review/merge remain pending.
+
 ## PR #1 historical remote evidence status
 
 | Item | Verifiable record | Limit |

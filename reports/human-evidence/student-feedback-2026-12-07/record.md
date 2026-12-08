@@ -33,4 +33,5 @@ Change：`2026-12-07-student-feedback-inbox`（strict validation 通过）。
 - 远程 CI 与 PR #2 非作者审核后来已完成，四项 CI 绿灯与审核记录见 [quality-gate.md](../../quality-gate.md)；PR #3 的受控红→绿记录亦见该文件。上述局限保留为 2026-12-07 当时状态。
 - 该 student-feedback 功能当前已接入主流程和门禁：功能、OpenSpec、E2E 与证据已补齐，并已纳入 `Makefile` 的 `CHANGE_IDS`，最终接入由主代理完成核对。
 - 2026-12-08 最终接入复跑先发现 `/student/feedback` 路由缺失（13/15，[red log](../../automated/e2e-full-after-student-feedback-repair-2026-12-08.txt)）；补齐学生导航、路由与 route manifest 后全量 15/15 通过（[green log](../../automated/e2e-full-after-student-feedback-route-fix-2026-12-08.txt)）。最终 `make check` 退出 0，见 [gate log](../../automated/make-check-working-tree-20261208T150046Z.txt)。
+- 随后远程 CI 在干净数据库上暴露测试 setup 依赖预置提交：`asg-subjective-1` 有效提交不足 5 人，服务端正确返回 `skipped=true`，E2E 14/15（[member-supplied red excerpt](../../automated/e2e-ci-feedback-skipped-red-2026-12-08.txt)）。`feedback.spec.ts` 已改为自建并发布作业、5 个不同学生提交并轮询至 `graded` 后再生成讲评；本机按 CI 的 2 workers 全量复跑 15/15（[green log](../../automated/e2e-full-after-student-feedback-ci-fix-2026-12-08.txt)）。远程复跑仍待执行。
 - 人工教务／教学适切性批准仍为 **NOT RUN**；远程门禁通过不替代真人审批。

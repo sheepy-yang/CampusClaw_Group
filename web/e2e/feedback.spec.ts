@@ -18,8 +18,11 @@ async function loginViaUi(page: import("@playwright/test").Page, username: strin
 
 test("student feedback inbox lists own released diagnosis and sanitized published review", async ({ page, request }) => {
   const teacher = await login(request, "teacher");
-  const student = await login(request, "student");
-  const other = await login(request, "student2");
+  const students: Awaited<ReturnType<typeof login>>[] = [];
+  for (const username of ["student", "student2", "student3", "student4", "student5"]) {
+    students.push(await login(request, username));
+  }
+  const [student, other] = students;
   const teacherHeaders = { Authorization: `Bearer ${teacher.token}` };
 
   const diagResponse = await request.post("/api/v1/skills/diagnosis", {
@@ -39,13 +42,51 @@ test("student feedback inbox lists own released diagnosis and sanitized publishe
   });
   expect([200, 409]).toContain(release.status());
 
+  const suffix = Date.now().toString(36);
+  const createdResponse = await request.post("/api/v1/classes/class-demo/assignments", {
+    headers: teacherHeaders,
+    data: {
+      title: `E2E 讲评反馈 ${suffix}`,
+      maxScore: 10,
+      items: [{
+        id: `q-feedback-${suffix}`,
+        stem: "齐次线性方程组是否一定有解？",
+        answer: "是",
+        knowledgePoint: "线性方程组",
+        type: "choice",
+        difficulty: "基础",
+      }],
+    },
+  });
+  expect(createdResponse.status(), await createdResponse.text()).toBe(201);
+  const assignment = await createdResponse.json() as { id: string; items: Array<{ id: string }> };
+  const publishResponse = await request.post(`/api/v1/assignments/${assignment.id}/publish`, {
+    headers: teacherHeaders,
+  });
+  expect(publishResponse.ok(), await publishResponse.text()).toBeTruthy();
+
+  for (const [index, account] of students.entries()) {
+    const headers = { Authorization: `Bearer ${account.token}` };
+    const submitResponse = await request.post(`/api/v1/assignments/${assignment.id}/submissions`, {
+      headers: { ...headers, "Idempotency-Key": `e2e-feedback-${suffix}-${index}` },
+      data: { answers: { [assignment.items[0].id]: "是" } },
+    });
+    expect(submitResponse.status(), await submitResponse.text()).toBe(202);
+    const accepted = await submitResponse.json() as { submissionId: string };
+    await expect.poll(async () => {
+      const submissionResponse = await request.get(`/api/v1/submissions/${accepted.submissionId}`, { headers });
+      expect(submissionResponse.ok(), await submissionResponse.text()).toBeTruthy();
+      return (await submissionResponse.json() as { status: string }).status;
+    }).toBe("graded");
+  }
+
   const reviewResponse = await request.post("/api/v1/skills/class-review", {
     headers: teacherHeaders,
-    data: { assignmentId: "asg-subjective-1" },
+    data: { assignmentId: assignment.id },
   });
   expect(reviewResponse.ok(), await reviewResponse.text()).toBeTruthy();
   const review = await reviewResponse.json() as { contentId: string; skipped?: boolean };
-  expect(review.skipped).toBeFalsy();
+  expect(review.skipped, JSON.stringify(review)).toBeFalsy();
   await expect.poll(async () => {
     const content = await (await request.get(`/api/v1/contents/${review.contentId}`, { headers: teacherHeaders })).json() as { payload?: { review?: unknown } };
     return Boolean(content.payload?.review);
