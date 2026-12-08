@@ -25,3 +25,5 @@ docs/evidence/artifacts/
 .vscode/
 __pycache__/
 *.pyc
+api/vendor/
+docker-compose.override.yml

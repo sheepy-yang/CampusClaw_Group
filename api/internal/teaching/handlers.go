@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net/http"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/sheepy-yang/CampusClaw_Group/api/internal/auth"
@@ -473,6 +474,48 @@ func handleReject(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	writeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "status": StatusRejected})
 }
 
+func studentContentView(c store.ContentRecord, p auth.Principal) (store.ContentRecord, bool) {
+	if p.Role != auth.RoleStudent {
+		return c, true
+	}
+	if c.Status != string(StatusPublished) {
+		return store.ContentRecord{}, false
+	}
+	if SkillID(c.Skill) == SkillDiagnosis {
+		studentID, _ := c.Payload["studentId"].(string)
+		if studentID != p.UserID {
+			return store.ContentRecord{}, false
+		}
+	}
+	encoded, err := json.Marshal(c)
+	if err != nil {
+		return store.ContentRecord{}, false
+	}
+	var view store.ContentRecord
+	if err := json.Unmarshal(encoded, &view); err != nil {
+		return store.ContentRecord{}, false
+	}
+	c = view
+	if SkillID(c.Skill) == SkillClassReview {
+		delete(c.Payload, "anonymousInputs")
+		delete(c.Payload, "teacherOnly")
+		if review, ok := c.Payload["review"].(map[string]any); ok {
+			delete(review, "anonymousInputs")
+			delete(review, "teacherOnly")
+			c.Payload["review"] = review
+		}
+	}
+	if qs, ok := c.Payload["questions"].([]any); ok {
+		for _, q := range qs {
+			if m, ok := q.(map[string]any); ok {
+				delete(m, "answer")
+				delete(m, "explanation")
+			}
+		}
+	}
+	return c, true
+}
+
 func handleGetContent(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	id := r.PathValue("id")
 	c, ok := store.Default.GetContent(id)
@@ -480,42 +523,42 @@ func handleGetContent(w http.ResponseWriter, r *http.Request, p auth.Principal) 
 		writeErr(w, r, http.StatusNotFound, "NOT_FOUND", "not found")
 		return
 	}
-	encoded, err := json.Marshal(c)
-	if err != nil || json.Unmarshal(encoded, &c) != nil {
-		writeErr(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "content could not be read")
+	view, ok := studentContentView(c, p)
+	if !ok {
+		writeErr(w, r, http.StatusNotFound, "NOT_FOUND", "not found")
 		return
 	}
-	if p.Role == auth.RoleStudent {
-		if c.Status != string(StatusPublished) {
-			writeErr(w, r, http.StatusNotFound, "NOT_FOUND", "not found")
-			return
-		}
-		if SkillID(c.Skill) == SkillDiagnosis {
-			studentID, _ := c.Payload["studentId"].(string)
-			if studentID != p.UserID {
-				writeErr(w, r, http.StatusNotFound, "NOT_FOUND", "not found")
-				return
-			}
-		}
-		if SkillID(c.Skill) == SkillClassReview {
-			delete(c.Payload, "anonymousInputs")
-			delete(c.Payload, "teacherOnly")
-			if review, ok := c.Payload["review"].(map[string]any); ok {
-				delete(review, "anonymousInputs")
-				delete(review, "teacherOnly")
-				c.Payload["review"] = review
-			}
-		}
-		if qs, ok := c.Payload["questions"].([]any); ok {
-			for _, q := range qs {
-				if m, ok := q.(map[string]any); ok {
-					delete(m, "answer")
-					delete(m, "explanation")
-				}
-			}
+	writeJSON(w, r, http.StatusOK, view)
+}
+
+func handleStudentDiagnosisList(w http.ResponseWriter, r *http.Request, p auth.Principal) {
+	if p.Role != auth.RoleStudent {
+		writeErr(w, r, http.StatusForbidden, "FORBIDDEN", "forbidden")
+		return
+	}
+	writeJSON(w, r, http.StatusOK, studentFeedbackList(p, SkillDiagnosis))
+}
+
+func handleStudentReviewList(w http.ResponseWriter, r *http.Request, p auth.Principal) {
+	if p.Role != auth.RoleStudent {
+		writeErr(w, r, http.StatusForbidden, "FORBIDDEN", "forbidden")
+		return
+	}
+	writeJSON(w, r, http.StatusOK, studentFeedbackList(p, SkillClassReview))
+}
+
+func studentFeedbackList(p auth.Principal, skill SkillID) []store.ContentRecord {
+	records := store.Default.ListContents(p.ClassID, string(skill))
+	views := make([]store.ContentRecord, 0, len(records))
+	for _, record := range records {
+		if view, ok := studentContentView(record, p); ok {
+			views = append(views, view)
 		}
 	}
-	writeJSON(w, r, http.StatusOK, c)
+	sort.SliceStable(views, func(i, j int) bool {
+		return views[i].UpdatedAt.After(views[j].UpdatedAt)
+	})
+	return views
 }
 
 func teacherOwnsContent(w http.ResponseWriter, r *http.Request, principal auth.Principal, id string) bool {

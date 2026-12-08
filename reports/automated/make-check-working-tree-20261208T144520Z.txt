@@ -1,0 +1,155 @@
+RUN_CONTEXT=working-tree; Go/gofmt via golang:1.27.4-alpine Docker wrapper; npm registry=https://registry.npmjs.org; untracked api/vendor temporarily excluded and restored; commit SHA pending (member-only Git)
+filled demo defaults into .env
+Change '2026-10-28-bootstrap-project-skeleton' is valid
+Change 'yang-evaluation-core' is valid
+Change '2026-11-05-learning-state-review-path' is valid
+Change '2026-11-06-campusclaw-core-paths' is valid
+Change '2026-11-06-content-production-classroom' is valid
+Change '2026-12-04-secret-scan-evidence' is valid
+Change '2026-12-04-test-model-isolation' is valid
+Change '2026-12-04-env-initialization' is valid
+Change '2026-12-04-review-path-offline-output' is valid
+Change '2026-12-04-mysql-rollback-verification' is valid
+Change '2026-12-04-coverage-gate' is valid
+Change '2026-12-04-performance-gate' is valid
+Change '2026-12-04-database-check' is valid
+Change '2026-12-04-ci-format-gate' is valid
+Change '2026-12-04-empty-vector-collection-search' is valid
+Change '2026-12-04-seed-material-integrity' is valid
+Change '2026-12-04-review-path-invalid-retry' is valid
+Change '2026-12-04-content-citation-prompt' is valid
+Change '2026-12-04-dependency-risk-audit' is valid
+Change '2026-12-05-go-toolchain-security' is valid
+Change '2026-12-07-workspace-nav-logout' is valid
+Change '2026-12-07-replay-deeplink-null-snapshots' is valid
+Change '2026-12-07-evaluation-overview-viz' is valid
+Change '2026-12-07-student-feedback-inbox' is valid
+npx --yes @apidevtools/swagger-cli@4.0.4 validate docs/openapi.yaml
+docs/openapi.yaml is valid
+cd api && go test ./...
+go: downloading golang.org/x/crypto v0.59.0
+go: downloading github.com/go-sql-driver/mysql v1.9.0
+go: downloading github.com/minio/minio-go/v7 v7.0.85
+go: downloading github.com/redis/go-redis/v9 v9.7.3
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/cmd/server [setup failed]
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/cmd/worker [setup failed]
+# github.com/sheepy-yang/CampusClaw_Group/api/cmd/server
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/cmd/server
+internal/auth/context.go:16:2: golang.org/x/crypto@v0.59.0: Get "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/cmd/server
+internal/store/persistence.go:11:2: github.com/redis/go-redis/v9@v9.7.3: Get "https://proxy.golang.org/github.com/redis/go-redis/v9/@v/v9.7.3.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/cmd/server
+internal/objectstore/minio.go:13:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/cmd/server
+internal/objectstore/minio.go:14:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/cmd/worker
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/cmd/worker
+internal/store/persistence.go:11:2: github.com/redis/go-redis/v9@v9.7.3: Get "https://proxy.golang.org/github.com/redis/go-redis/v9/@v/v9.7.3.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/cmd/worker
+internal/objectstore/minio.go:13:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/cmd/worker
+internal/objectstore/minio.go:14:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/auth [setup failed]
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/config [setup failed]
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/content [setup failed]
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/auth
+internal/auth/context.go:16:2: golang.org/x/crypto@v0.59.0: Get "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/config
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/content
+internal/auth/context.go:16:2: golang.org/x/crypto@v0.59.0: Get "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/content
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/content
+internal/store/persistence.go:11:2: github.com/redis/go-redis/v9@v9.7.3: Get "https://proxy.golang.org/github.com/redis/go-redis/v9/@v/v9.7.3.zip": dial tcp 142.250.73.113:443: i/o timeout
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/httpserver [setup failed]
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/httpserver
+internal/auth/context.go:16:2: golang.org/x/crypto@v0.59.0: Get "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/httpserver
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/httpserver
+internal/store/persistence.go:11:2: github.com/redis/go-redis/v9@v9.7.3: Get "https://proxy.golang.org/github.com/redis/go-redis/v9/@v/v9.7.3.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/httpserver
+internal/objectstore/minio.go:13:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/httpserver
+internal/objectstore/minio.go:14:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/objectstore [setup failed]
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/platform [setup failed]
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/objectstore
+internal/objectstore/minio.go:13:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/objectstore
+internal/objectstore/minio.go:14:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/platform
+internal/auth/context.go:16:2: golang.org/x/crypto@v0.59.0: Get "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/platform
+internal/store/persistence.go:11:2: github.com/redis/go-redis/v9@v9.7.3: Get "https://proxy.golang.org/github.com/redis/go-redis/v9/@v/v9.7.3.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/platform
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/platform
+internal/objectstore/minio.go:13:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/platform
+internal/objectstore/minio.go:14:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/queue
+internal/store/persistence.go:11:2: github.com/redis/go-redis/v9@v9.7.3: Get "https://proxy.golang.org/github.com/redis/go-redis/v9/@v/v9.7.3.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/queue
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/queue
+internal/objectstore/minio.go:13:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/queue
+internal/objectstore/minio.go:14:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/security
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/security
+internal/store/persistence.go:11:2: github.com/redis/go-redis/v9@v9.7.3: Get "https://proxy.golang.org/github.com/redis/go-redis/v9/@v/v9.7.3.zip": dial tcp 142.250.73.113:443: i/o timeout
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/queue [setup failed]
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/security [setup failed]
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/store [setup failed]
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching [setup failed]
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/store
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/store
+internal/store/persistence.go:11:2: github.com/redis/go-redis/v9@v9.7.3: Get "https://proxy.golang.org/github.com/redis/go-redis/v9/@v/v9.7.3.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching
+internal/auth/context.go:16:2: golang.org/x/crypto@v0.59.0: Get "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching
+internal/store/persistence.go:11:2: github.com/redis/go-redis/v9@v9.7.3: Get "https://proxy.golang.org/github.com/redis/go-redis/v9/@v/v9.7.3.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching
+internal/objectstore/minio.go:13:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching
+internal/objectstore/minio.go:14:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching/modules/evaluation
+internal/objectstore/minio.go:13:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching/modules/evaluation
+internal/objectstore/minio.go:14:2: github.com/minio/minio-go/v7@v7.0.85: Get "https://proxy.golang.org/github.com/minio/minio-go/v7/@v/v7.0.85.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching/modules/evaluation
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching/modules/evaluation
+internal/store/persistence.go:11:2: github.com/redis/go-redis/v9@v9.7.3: Get "https://proxy.golang.org/github.com/redis/go-redis/v9/@v/v9.7.3.zip": dial tcp 142.250.73.113:443: i/o timeout
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching/modules/evaluation [setup failed]
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/tutoring [setup failed]
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/vectorstore [setup failed]
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/tutoring
+internal/auth/context.go:16:2: golang.org/x/crypto@v0.59.0: Get "https://proxy.golang.org/golang.org/x/crypto/@v/v0.59.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/tutoring
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/tutoring
+internal/store/persistence.go:11:2: github.com/redis/go-redis/v9@v9.7.3: Get "https://proxy.golang.org/github.com/redis/go-redis/v9/@v/v9.7.3.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/vectorstore
+internal/config/config.go:14:2: github.com/go-sql-driver/mysql@v1.9.0: Get "https://proxy.golang.org/github.com/go-sql-driver/mysql/@v/v1.9.0.zip": dial tcp 142.250.73.113:443: i/o timeout
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/vectorstore
+internal/store/persistence.go:11:2: github.com/redis/go-redis/v9@v9.7.3: Get "https://proxy.golang.org/github.com/redis/go-redis/v9/@v/v9.7.3.zip": dial tcp 142.250.73.113:443: i/o timeout
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/agent	(cached)
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/domain	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/gateway	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/health	(cached)
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/httpapi	[no test files]
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/mcpclient	[no test files]
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/metrics	[no test files]
+FAIL
+make: *** [test] Error 1
+
+MAKE_CHECK_EXIT=2

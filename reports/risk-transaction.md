@@ -7,3 +7,4 @@
 - Actual result: `go test ./internal/store -run '^TestMySQLDocumentIndexRollback$' -count=1 -v` in a Go container on the Compose network exited 0 with `PASS`. Status: **PASS**. The default no-DSN unit run skips this integration test by design.
 - The same rollback test also passed in the final `make check-db` run against an isolated `_test` database on the real `.env` Compose MySQL server. The existing demonstration database was not used for the failure injection.
 - CI: `.github/workflows/quality.yml` now creates `campusclaw_test` on the CI MySQL service and runs this test. Remote CI result: **NOT RUN**.
+- **2026-12-08 后续说明：** 远程 CI 后来在 PR #2 与 PR #3 已绿灯运行通过，实际记录见 [quality-gate.md](quality-gate.md)。本页事务实测仍为本地历史证据，保留原实测环境、命令与结果，不将其改写为远程实测。

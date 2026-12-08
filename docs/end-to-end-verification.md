@@ -39,4 +39,4 @@ Run against the same deployed commit and keep the raw request/response or screen
 
 ## 个性化辅导与课堂互动专项验收
 
-四项辅导技能、会话恢复、课堂回答人数、MCP Teaching Tools 的接口路径与人工走查步骤见 [`docs/tutoring-verification.md`](./tutoring-verification.md)。专项验收结果仍需归档到 `reports/`，不得将未运行的命令标记为通过。
+四项辅导技能、会话恢复、课堂回答人数、MCP Teaching Tools 的接口路径与人工走查步骤见 [`docs/tutoring-verification.md`](./tutoring-verification.md)。2026-12-08 更新：专项验收结果当前已归档于 [`reports/verification.md`](../reports/verification.md)、[`reports/review-07.md`](../reports/review-07.md) 与 [`reports/human-evidence/liu-cross-accept-2026-12-07/`](../reports/human-evidence/liu-cross-accept-2026-12-07/)，不得将未运行的命令标记为通过。真实外网部署和用户反馈仍待补，现有归档不冒充这两项验收。

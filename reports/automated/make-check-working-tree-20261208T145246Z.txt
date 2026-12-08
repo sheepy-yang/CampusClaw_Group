@@ -1,0 +1,105 @@
+RUN_CONTEXT=working-tree; Go/gofmt via golang:1.27.4-alpine Docker wrapper; GOPROXY=https://goproxy.cn,direct; npm registry=https://registry.npmjs.org; PYTHON=python3; untracked api/vendor temporarily excluded and restored; commit SHA pending (member-only Git)
+filled demo defaults into .env
+Change '2026-10-28-bootstrap-project-skeleton' is valid
+Change 'yang-evaluation-core' is valid
+Change '2026-11-05-learning-state-review-path' is valid
+Change '2026-11-06-campusclaw-core-paths' is valid
+Change '2026-11-06-content-production-classroom' is valid
+Change '2026-12-04-secret-scan-evidence' is valid
+Change '2026-12-04-test-model-isolation' is valid
+Change '2026-12-04-env-initialization' is valid
+Change '2026-12-04-review-path-offline-output' is valid
+Change '2026-12-04-mysql-rollback-verification' is valid
+Change '2026-12-04-coverage-gate' is valid
+Change '2026-12-04-performance-gate' is valid
+Change '2026-12-04-database-check' is valid
+Change '2026-12-04-ci-format-gate' is valid
+Change '2026-12-04-empty-vector-collection-search' is valid
+Change '2026-12-04-seed-material-integrity' is valid
+Change '2026-12-04-review-path-invalid-retry' is valid
+Change '2026-12-04-content-citation-prompt' is valid
+Change '2026-12-04-dependency-risk-audit' is valid
+Change '2026-12-05-go-toolchain-security' is valid
+Change '2026-12-07-workspace-nav-logout' is valid
+Change '2026-12-07-replay-deeplink-null-snapshots' is valid
+Change '2026-12-07-evaluation-overview-viz' is valid
+Change '2026-12-07-student-feedback-inbox' is valid
+npx --yes @apidevtools/swagger-cli@4.0.4 validate docs/openapi.yaml
+docs/openapi.yaml is valid
+cd api && go test ./...
+?   	github.com/sheepy-yang/CampusClaw_Group/api/cmd/server	[no test files]
+?   	github.com/sheepy-yang/CampusClaw_Group/api/cmd/worker	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/agent	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/auth	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/config	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/content	(cached)
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/domain	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/gateway	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/health	(cached)
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/httpapi	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/httpserver	(cached)
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/mcpclient	[no test files]
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/metrics	[no test files]
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/objectstore	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/platform	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/queue	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/security	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/store	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching/modules/evaluation	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/tutoring	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/vectorstore	(cached)
+cd api && go vet ./...
+cd mcp-teaching-tools && go test ./...
+?   	github.com/sheepy-yang/CampusClaw_Group/mcp-teaching-tools/cmd/server	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/mcp-teaching-tools/internal/config	(cached)
+ok  	github.com/sheepy-yang/CampusClaw_Group/mcp-teaching-tools/internal/mcp	(cached)
+cd mcp-teaching-tools && go vet ./...
+npm --prefix web ci
+
+added 35 packages, and audited 36 packages in 1s
+
+9 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   fsevents@2.3.3 (install: (install scripts present))
+npm warn install-scripts   fsevents@2.3.2 (install: (install scripts present))
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+npm --prefix web run build
+
+> campusclaw-web@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.6 building client environment for production...
+transforming...
+✓ 34 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.73 kB │ gzip:  0.40 kB
+dist/assets/index-BruFvHi3.css   16.87 kB │ gzip:  4.38 kB
+dist/assets/index-DjXa-RvM.js   271.37 kB │ gzip: 82.17 kB
+
+✓ built in 515ms
+npm --prefix web audit --audit-level=high
+found 0 vulnerabilities
+docker compose config --quiet
+bash ./scripts/test-fill-env-defaults.sh
+environment initialization regression passed
+python3 scripts/check_coverage.py
+
+open /Users/yjw/Desktop/课程/31互联网/CampusClaw_Group/api/coverage/coverage.out: no such file or directory
+
+Traceback (most recent call last):
+  File "/Users/yjw/Desktop/课程/31互联网/CampusClaw_Group/scripts/check_coverage.py", line 71, in <module>
+    raise SystemExit(main())
+  File "/Users/yjw/Desktop/课程/31互联网/CampusClaw_Group/scripts/check_coverage.py", line 61, in main
+    measured = measure(module, output / "coverage.out")
+  File "/Users/yjw/Desktop/课程/31互联网/CampusClaw_Group/scripts/check_coverage.py", line 36, in measure
+    raise RuntimeError(f"{module} coverage test failed with exit {result.returncode}")
+RuntimeError: api coverage test failed with exit 1
+make: *** [check-coverage] Error 1
+
+MAKE_CHECK_EXIT=2

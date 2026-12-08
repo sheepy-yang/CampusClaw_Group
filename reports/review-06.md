@@ -9,3 +9,8 @@
 - Final result: lesson `content-162242-8` confirmed, preview `content-162252-13` and exercise `content-162305-19` published, simulation `simulation-162340-30` confirmed; all survived restart. This proves the demo business paths and technical quality gate. A human teacher has **not** approved final teaching semantics.
 - Replay: `go test ./internal/agent ./internal/content ./internal/config -count=1` from `api`; `bash scripts/test-fill-env-defaults.sh`; `make check`; `python scripts/verify-teacher-live.py` (bounded, mutates demo records); `python scripts/verify-teacher-live.py --verify-only --existing-lesson content-162242-8 --existing-preview content-162252-13 --existing-proposition content-162305-19 --existing-simulation simulation-162340-30` (read-only).
 - Remaining risk: real model output quality can vary and may legitimately require teacher revision. The script never substitutes for pedagogical approval. Remote CI and non-author PR review remain NOT RUN. Detailed chronology: [final recheck](automated/final-recheck-2026-12-05.md), [older failure record](automated/content-live-2026-12-04.md).
+
+## 2026-12-08 postscript
+
+- 上述 Remaining risk 中的远程 CI 与非作者 PR 审核状态是 2026-12-05 的历史记录：两者后来均已在 [PR #2](https://github.com/sheepy-yang/CampusClaw_Group/pull/2) 完成，非作者审核记录与四项 CI 绿灯见 [quality-gate.md](quality-gate.md)。[PR #3](https://github.com/sheepy-yang/CampusClaw_Group/pull/3) 的受控红→绿记录亦见该文件。
+- 真人教学适切性批准仍为 **NOT RUN**；自动化走查与 PR 审核不能替代真人教师对最终教学语义的批准。

@@ -1,0 +1,9 @@
+Remote CI E2E failure excerpt supplied by the project member on 2026-12-08.
+Run URL and commit SHA were not supplied; both remain pending.
+
+make e2e ran 15 tests using 2 workers.
+feedback.spec.ts:19:1 failed at line 48:
+  expect(review.skipped).toBeFalsy()
+  Received: true
+Retry #1 failed identically.
+Final result: 1 failed, 14 passed (9.3s), exit code 2.

@@ -1,0 +1,112 @@
+RUN_CONTEXT=local Compose after API/Web rebuild; commit SHA pending (member-only Git)
+npm --prefix web run e2e
+
+> campusclaw-web@0.0.0 e2e
+> playwright test
+
+(node:69871) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 15 tests using 5 workers
+
+(node:69881) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:69883) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:69882) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:69884) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:69880) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓   4 e2e/core.spec.ts:13:1 › browser verifies the server session before opening the teacher workspace (1.8s)
+  ✓   6 e2e/core.spec.ts:26:1 › server-enforced class isolation hides another class (131ms)
+  ✓   2 e2e/workspace-nav.spec.ts:11:1 › teacher sidebar navigates across sections from a section page (2.7s)
+  ✓   7 e2e/core.spec.ts:43:1 › published assignment is submitted, graded asynchronously, and keeps the teacher-defined score (2.3s)
+  ✓   1 e2e/replay.spec.ts:35:1 › zero-snapshot attempt opens an honest empty state instead of crashing (5.4s)
+  ✓   8 e2e/workspace-nav.spec.ts:29:1 › student sidebar navigates across sections from a section page (4.0s)
+  ✓   9 e2e/replay.spec.ts:71:1 › teacher deep link loads the snapshot timeline on mount (1.8s)
+  ✓  10 e2e/workspace-nav.spec.ts:47:1 › logout returns to login even when the session is already invalid (939ms)
+  ✓  12 e2e/workspace-nav.spec.ts:65:1 › unauthenticated deep link redirects to login (191ms)
+  ✓  11 e2e/replay.spec.ts:94:1 › student deep link reads own attempt and rejects a foreign one without crashing (570ms)
+  ✓  13 e2e/replay.spec.ts:112:1 › teacher replay keeps the overview left and the detail right, collapsing on narrow viewports (1.7s)
+  ✘   5 e2e/feedback.spec.ts:22:1 › student feedback inbox lists own released diagnosis and sanitized published review (10.6s)
+(node:69964) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓   3 e2e/tutoring.spec.ts:15:1 › student practice, review progress and tutoring survive session reads (12.2s)
+  ✓  15 e2e/tutoring.spec.ts:93:1 › teacher restores a closed interaction and sees five anonymous answers clustered (5.1s)
+  ✘  14 e2e/feedback.spec.ts:117:1 › student without a released diagnosis sees an honest empty state but still class reviews (5.5s)
+
+
+  1) e2e/feedback.spec.ts:22:1 › student feedback inbox lists own released diagnosis and sanitized published review 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByRole('heading', { name: '我的学习诊断' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for getByRole('heading', { name: '我的学习诊断' })[22m
+
+
+      84 |   await loginViaUi(page, "student");
+      85 |   await page.goto("/student/feedback");
+    > 86 |   await expect(page.getByRole("heading", { name: "我的学习诊断" })).toBeVisible();
+         |                                                               ^
+      87 |   await expect(page.getByText(diag.contentId)).toBeVisible();
+      88 |   await expect(page.getByText("高斯消元").first()).toBeVisible();
+      89 |   await expect(page.getByText(review.contentId)).toBeVisible();
+        at /Users/yjw/Desktop/课程/31互联网/CampusClaw_Group/web/e2e/feedback.spec.ts:86:63
+
+    Error Context: test-results/feedback-student-feedback--9559d--sanitized-published-review/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/feedback-student-feedback--9559d--sanitized-published-review/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/feedback-student-feedback--9559d--sanitized-published-review/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) e2e/feedback.spec.ts:117:1 › student without a released diagnosis sees an honest empty state but still class reviews 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText('暂无已发布的诊断。教师生成并发布后此处可见。')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for getByText('暂无已发布的诊断。教师生成并发布后此处可见。')[22m
+
+
+      93 |   await loginViaUi(page, "student2");
+      94 |   await page.goto("/student/feedback");
+    > 95 |   await expect(page.getByText("暂无已发布的诊断。教师生成并发布后此处可见。")).toBeVisible();
+         |                                                          ^
+      96 |   await expect(page.getByRole("heading", { name: "班级讲评（已发布）" })).toBeVisible();
+      97 | });
+        at /Users/yjw/Desktop/课程/31互联网/CampusClaw_Group/web/e2e/feedback.spec.ts:95:58
+
+    Error Context: test-results/feedback-student-without-a-753e4-ate-but-still-class-reviews/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/feedback-student-without-a-753e4-ate-but-still-class-reviews/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/feedback-student-without-a-753e4-ate-but-still-class-reviews/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    e2e/feedback.spec.ts:22:1 › student feedback inbox lists own released diagnosis and sanitized published review 
+    e2e/feedback.spec.ts:117:1 › student without a released diagnosis sees an honest empty state but still class reviews 
+  13 passed (18.5s)
+make: *** [e2e] Error 1
+
+E2E_EXIT=2

@@ -19,7 +19,13 @@ This was an explicitly labelled, reversible gate experiment on [PR #3](https://g
 
 The experiment demonstrates a real required-check failure under the current rules and a green rerun after removing it. It does not independently establish that CI failure alone would have blocked an already-approved PR. The final non-author review and merge are pending. The completed chronology and remaining actions are in [gate-interception-plan.md](gate-interception-plan.md).
 
-## Final remote evidence status
+## PR #3 follow-up: student-feedback E2E clean-database failure
+
+After the controlled gate experiment, the required `e2e` job found a natural test-setup defect: `web/e2e/feedback.spec.ts` generated a class review for seeded assignment `asg-subjective-1`, but a clean CI database had fewer than five effective submissions. The server correctly returned `skipped=true`; the test failed at `expect(review.skipped).toBeFalsy()` and finished 14/15, including an identical retry. The member supplied the [failure excerpt](automated/e2e-ci-feedback-skipped-red-2026-12-08.txt); run URL and commit SHA remain pending.
+
+The test setup is now self-contained: it creates and publishes an assignment, submits it with five distinct demo students, polls each submission until `graded`, and only then requests the class review. A local full-suite run with CI's two-worker setting passed 15/15 ([green log](automated/e2e-full-after-student-feedback-ci-fix-2026-12-08.txt)). This is local green evidence only; the remote CI rerun and final PR #3 review/merge remain pending.
+
+## PR #1 historical remote evidence status
 
 | Item | Verifiable record | Limit |
 |---|---|---|
@@ -28,7 +34,7 @@ The experiment demonstrates a real required-check failure under the current rule
 | Fix | `33f6df5b596e4351d697d4f76d0950be78008289`: CI `verify`/`security` setup-go and API, Worker, MCP container build toolchains moved from Go 1.27.3 to 1.27.4 | Local and member-run security rechecks retained below |
 | Post-fix remote CI | [Run 47514276033](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033), completed before merge: [verify](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203149), [security](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203283), [containers](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203302), [e2e](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47514276033/job/145656203271) all **SUCCESS** | Actual four-job green result; individual completion timestamps not supplied |
 | Post-merge `main` push CI | `quality.yml`, branch `main`, head `13f7d22762f9cb3c131f74c556400e4fe2b0be95`: [run 47521205546](https://github.com/sheepy-yang/CampusClaw_Group/actions/runs/47521205546), conclusion **SUCCESS**, created 2026-12-05T12:43:53Z | This is a separate run after merge, not the pre-merge PR gate |
-| Human PR review | `gh pr view`: empty `reviewDecision`; only a Copilot quota-exhausted `COMMENTED` review, no human `APPROVED` record | Any subsequent human review must carry its actual post-merge date |
+| PR #1 human PR review | `gh pr view` at that time: empty `reviewDecision`; only a Copilot quota-exhausted `COMMENTED` review, no human `APPROVED` record | Historical PR #1 observation only; PR #2 later has the non-author approval recorded above |
 | Historical `main` protection query during PR #1 | Protection API returned HTTP 404; `rules/branches/main` returned `[]` | Historical observation only; current ruleset 28988876 is documented above |
 
 The four jobs match `.github/workflows/quality.yml`. The member-provided GitHub CLI query confirms the four post-fix SUCCESS conclusions before merge. The CLI outputs for review and protection are negative evidence with the limits stated above; no screenshot is required. Earlier local failures and repairs in this file remain historical evidence.

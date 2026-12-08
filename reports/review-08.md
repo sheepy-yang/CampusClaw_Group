@@ -17,3 +17,8 @@
   - Repository relative-link check across `report.md` and `reports/*.md`: 0 broken links.
 - Replay: from `api`, `go test -race -count=1 ./internal/teaching/... ./internal/queue/...`; from repository root, `make check` and `make check-security`.
 - Remaining limits: this cross-acceptance audited committed code, Go race tests, OpenSpec gates, and archived evidence (`reports/human-evidence/*-2026-12-07/`, `reports/automated/yang-*-2026-12-07.*`); live browser walkthrough of Yang's four pages relies on the 2026-12-07 archived run and will be re-demonstrated during the final video recording. Non-author GitHub PR approval on a protected `main` branch remains a group action before final submission.
+
+## 2026-12-08 postscript
+
+- [PR #2](https://github.com/sheepy-yang/CampusClaw_Group/pull/2) 后来由非作者批准并合并，四项 CI（`verify`、`security`、`containers`、`e2e`）通过；[PR #3](https://github.com/sheepy-yang/CampusClaw_Group/pull/3) 的受控红→绿见 [quality-gate.md](quality-gate.md)。上文关于非作者批准待完成的表述保留为当时状态。
+- Findings 1 提到的 student-feedback 证据未提交问题，属于当时 `main` `baa9e6a` 的历史状态，不代表当前工作区：`2026-12-07-student-feedback-inbox` 功能、OpenSpec、E2E 与证据当前已补齐，并已纳入 `Makefile` 的 `CHANGE_IDS`；最终接入由主代理完成核对。该后续说明不追改当时对已提交 `main` 的审核结论。

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, classApiPath } from "../../api";
-import { HBars, Histogram, OverviewPanel, Sparkline, StatCards, scoreBuckets, topFreq } from "../../components/EvalViz";
+import { Bar, HBars, Histogram, LEVEL_META, OverviewPanel, Sparkline, StatCards, scoreBuckets, topFreq } from "../../components/EvalViz";
 import { ReplayTimelineView, type Timeline } from "../../components/ReplayTimeline";
 
 /* ---------- 共享工具 ---------- */
@@ -49,15 +49,6 @@ function GuardChips({ items }: { items: string[] }) {
       {items.map((s) => (
         <span key={s} className="chip">{s}</span>
       ))}
-    </div>
-  );
-}
-
-function Bar({ value, max, tone = "accent" }: { value: number; max: number; tone?: string }) {
-  const pct = Math.max(0, Math.min(100, Math.round((value / (max || 1)) * 100)));
-  return (
-    <div className={`meter ${tone}`}>
-      <div className="fill" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -722,17 +713,6 @@ type Diagnosis = {
 };
 
 const EVENT_KIND: Record<string, string> = { assignment: "作业", practice: "练习", help: "求助", tutoring: "辅导" };
-const LEVEL_META: Record<string, { label: string; tone: string; pct: number }> = {
-  needs_support: { label: "需支持", tone: "err", pct: 30 },
-  mixed: { label: "混合", tone: "warn", pct: 55 },
-  demonstrated: { label: "已掌握", tone: "good", pct: 90 },
-  insufficient_outcome_data: { label: "证据不足", tone: "info", pct: 40 },
-  // 兼容旧对照/模型字段
-  weak: { label: "薄弱", tone: "err", pct: 30 },
-  developing: { label: "发展中", tone: "warn", pct: 60 },
-  strong: { label: "已掌握", tone: "good", pct: 90 },
-};
-
 export function DiagnosisPage() {
   const [studentId, setStudentId] = useState("stu-1");
   const [result, setResult] = useState<Record<string, any> | null>(null);

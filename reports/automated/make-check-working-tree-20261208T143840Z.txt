@@ -1,0 +1,61 @@
+RUN_CONTEXT=working-tree; Go/gofmt via golang:1.27.4-alpine Docker wrapper; commit SHA pending (member-only Git)
+filled demo defaults into .env
+Change '2026-10-28-bootstrap-project-skeleton' is valid
+Change 'yang-evaluation-core' is valid
+Change '2026-11-05-learning-state-review-path' is valid
+Change '2026-11-06-campusclaw-core-paths' is valid
+Change '2026-11-06-content-production-classroom' is valid
+Change '2026-12-04-secret-scan-evidence' is valid
+Change '2026-12-04-test-model-isolation' is valid
+Change '2026-12-04-env-initialization' is valid
+Change '2026-12-04-review-path-offline-output' is valid
+Change '2026-12-04-mysql-rollback-verification' is valid
+Change '2026-12-04-coverage-gate' is valid
+Change '2026-12-04-performance-gate' is valid
+Change '2026-12-04-database-check' is valid
+Change '2026-12-04-ci-format-gate' is valid
+Change '2026-12-04-empty-vector-collection-search' is valid
+Change '2026-12-04-seed-material-integrity' is valid
+Change '2026-12-04-review-path-invalid-retry' is valid
+Change '2026-12-04-content-citation-prompt' is valid
+Change '2026-12-04-dependency-risk-audit' is valid
+Change '2026-12-05-go-toolchain-security' is valid
+Change '2026-12-07-workspace-nav-logout' is valid
+Change '2026-12-07-replay-deeplink-null-snapshots' is valid
+Change '2026-12-07-evaluation-overview-viz' is valid
+Change '2026-12-07-student-feedback-inbox' is valid
+npx --yes @apidevtools/swagger-cli@4.0.4 validate docs/openapi.yaml
+docs/openapi.yaml is valid
+cd api && go test ./...
+# github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching [github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching.test]
+internal/teaching/feedback_list_test.go:46:2: undefined: handleStudentDiagnosisList
+internal/teaching/feedback_list_test.go:59:2: undefined: handleStudentReviewList
+internal/teaching/feedback_list_test.go:87:2: undefined: handleStudentDiagnosisList
+internal/teaching/feedback_list_test.go:97:34: undefined: handleStudentDiagnosisList
+internal/teaching/feedback_list_test.go:97:62: undefined: handleStudentReviewList
+?   	github.com/sheepy-yang/CampusClaw_Group/api/cmd/server	[no test files]
+?   	github.com/sheepy-yang/CampusClaw_Group/api/cmd/worker	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/agent	0.020s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/auth	0.140s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/config	0.014s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/content	0.652s
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/domain	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/gateway	0.019s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/health	0.012s
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/httpapi	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/httpserver	0.147s
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/mcpclient	[no test files]
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/metrics	[no test files]
+?   	github.com/sheepy-yang/CampusClaw_Group/api/internal/objectstore	[no test files]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/platform	0.143s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/queue	0.005s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/security	0.006s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/store	0.009s
+FAIL	github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching [build failed]
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/teaching/modules/evaluation	0.008s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/tutoring	0.235s
+ok  	github.com/sheepy-yang/CampusClaw_Group/api/internal/vectorstore	0.023s
+FAIL
+make: *** [test] Error 1
+
+MAKE_CHECK_EXIT=2
